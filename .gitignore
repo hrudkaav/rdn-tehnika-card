@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+dist/
+secrets.yaml
+secrets.*.yaml
+!examples/secrets.example.yaml
+.env
+.env.*
