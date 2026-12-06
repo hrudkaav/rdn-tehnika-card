@@ -60,3 +60,10 @@ test('fall repeated hour is distinguished in labels', () => {
   assert.match(c.interval(rows[4], rows), /GMT\+2/);
   assert.notEqual(c.interval(rows[3], rows), c.interval(rows[4], rows));
 });
+test('accepts real OREE XLS prices after backend normalization for today and tomorrow',()=>{
+  const live=JSON.parse(fs.readFileSync('tests/fixtures/live-contract.json','utf8'));
+  const c=card(live.today,live.tomorrow);
+  const now=Date.parse('2026-12-06T12:00:00+02:00');
+  let read=c.read(now);assert.equal(read.rows.length,24);assert.equal(read.rows[0].price,10);
+  c.tab=1;read=c.read(now);assert.equal(read.rows.length,24);assert.equal(read.rows[0].price,14.97786);
+});

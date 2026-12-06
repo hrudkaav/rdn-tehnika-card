@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - run: pip install -r requirements-test.txt
       - run: python -m unittest discover -s tests -p 'test_api.py' -v
+      - run: python -m unittest discover -s tests -p 'test_export.py' -v
       - run: PYTHONPATH=. python -m pytest tests/test_ha.py -v
       - run: npm ci --ignore-scripts
       - run: npm test

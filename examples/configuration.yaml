@@ -1,5 +1,4 @@
-# Merge into the existing sensor: list in configuration.yaml.
+# Додайте запис до наявного списку sensor у configuration.yaml.
 sensor:
   - platform: rdn_tehnika
     name: rdn_prices
-    api_key: !secret oree_api_key

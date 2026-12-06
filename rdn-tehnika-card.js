@@ -1,6 +1,6 @@
 (() => {
 const tag = 'rdn-tehnika-card';
-const VERSION = '0.3.0-alpha.1';
+const VERSION = '0.4.0-alpha.1';
 const defaults = {theme:'auto', layout:'expanded', title:'РДН · ТЕХНіКА', show_stats:true, show_hours:true, show_details:true};
 const appearanceKeys = ['theme','layout','chart_height','show_stats','show_hours','show_details'];
 const newId = () => globalThis.crypto?.randomUUID?.() || 'rdn-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);

@@ -13,14 +13,14 @@ from .api import PriceFeed
 
 SCAN_INTERVAL = timedelta(minutes=1)
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend({
-    vol.Required(CONF_API_KEY): cv.string,
+    vol.Optional(CONF_API_KEY): cv.string,
     vol.Optional(CONF_NAME, default="rdn_prices"): cv.string,
 })
 
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
-    """Keep the key in server memory only, never in entity state or attributes."""
-    feed = PriceFeed(async_get_clientsession(hass), config[CONF_API_KEY])
+    """Default to public XLS; keep any legacy API key in server memory only."""
+    feed = PriceFeed(async_get_clientsession(hass), config.get(CONF_API_KEY))
     async_add_entities([RdnPricesSensor(feed, config[CONF_NAME])], True)
 
 

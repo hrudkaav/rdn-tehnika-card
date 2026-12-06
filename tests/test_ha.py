@@ -16,7 +16,8 @@ from homeassistant.setup import async_setup_component
 
 
 @pytest.mark.asyncio
-async def test_yaml_sensor_loads_and_keeps_days_independent(tmp_path):
+@pytest.mark.parametrize("with_key", [False, True])
+async def test_yaml_sensor_loads_and_keeps_days_independent(tmp_path, with_key):
     root = Path(__file__).parents[1]
     (tmp_path / "custom_components").symlink_to(root / "custom_components", target_is_directory=True)
     hass = HomeAssistant(str(tmp_path))
@@ -29,7 +30,7 @@ async def test_yaml_sensor_loads_and_keeps_days_independent(tmp_path):
     today = datetime.now(timezone.utc).astimezone(api.KYIV).date()
 
     async def fake_fetch(session, key, day):
-        assert key == "TEST_ONLY_KEY"
+        assert key == ("TEST_ONLY_KEY" if with_key else None)
         if day == today:
             return {"date": day.isoformat(), "status": "error", "prices": [], "error": "fetch_error"}
         start, end = api.day_bounds(day)
@@ -42,7 +43,8 @@ async def test_yaml_sensor_loads_and_keeps_days_independent(tmp_path):
             with patch.object(api, "fetch_day", side_effect=fake_fetch) as fetch, \
                  patch.object(sensor, "async_get_clientsession", return_value=session):
                 assert await async_setup_component(hass, "sensor", {"sensor": [{
-                    "platform": "rdn_tehnika", "name": "rdn_prices", "api_key": "TEST_ONLY_KEY",
+                    "platform": "rdn_tehnika", "name": "rdn_prices",
+                    **({"api_key": "TEST_ONLY_KEY"} if with_key else {}),
                 }]})
                 await hass.async_block_till_done()
                 state = hass.states.get("sensor.rdn_prices")
@@ -52,6 +54,7 @@ async def test_yaml_sensor_loads_and_keeps_days_independent(tmp_path):
                 assert state.attributes["tomorrow"]["status"] == "ok"
                 assert state.attributes["tomorrow"]["date"] == (today + timedelta(days=1)).isoformat()
                 assert state.attributes["timezone"] == "Europe/Kyiv"
+                assert state.attributes["source_method"] == ("api" if with_key else "public_xls")
                 assert "TEST_ONLY_KEY" not in str(state.attributes)
                 assert not hass.services.has_service("rdn_tehnika", "set_price")
                 assert fetch.call_count == 2

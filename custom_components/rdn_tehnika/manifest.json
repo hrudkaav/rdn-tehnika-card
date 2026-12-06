@@ -1,10 +1,14 @@
 {
   "domain": "rdn_tehnika",
   "name": "РДН · ТЕХНіКА",
-  "version": "0.2.0-alpha.1",
-  "codeowners": ["@hrudkaav"],
+  "version": "0.4.0-alpha.1",
+  "codeowners": [
+    "@hrudkaav"
+  ],
   "documentation": "https://github.com/hrudkaav/rdn-tehnika-card",
   "issue_tracker": "https://github.com/hrudkaav/rdn-tehnika-card/issues",
   "iot_class": "cloud_polling",
-  "requirements": []
+  "requirements": [
+    "xlrd==2.0.2"
+  ]
 }
