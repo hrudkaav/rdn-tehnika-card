@@ -8,3 +8,4 @@ secrets.*.yaml
 !examples/secrets.example.yaml
 .env
 .env.*
+node_modules/
