@@ -1,0 +1,23 @@
+{
+  "title": "РДН · ТЕХНіКА",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Ukrainian day-ahead prices",
+        "description": "Home Assistant will download the official OREE hourly price tables for today and tomorrow about every 30 minutes. No API key is needed. One shared sensor serves all your cards.",
+        "data": {
+          "confirm": "Connect official OREE prices"
+        }
+      }
+    },
+    "error": {
+      "confirmation_required": "Confirm connecting the source.",
+      "cannot_connect": "Could not retrieve prices. Check your connection or try later; no sensor has been created."
+    },
+    "abort": {
+      "already_configured": "Prices are already connected. Use the existing sensor.",
+      "already_configured_yaml": "An RDN sensor is already configured through YAML. Select it in your card; no additional sensor is needed.",
+      "already_in_progress": "Setup is already in progress."
+    }
+  }
+}

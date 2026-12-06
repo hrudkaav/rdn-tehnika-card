@@ -248,7 +248,8 @@ class PriceFeed:
         return {"today": self.day(day), "tomorrow": self.day(day + timedelta(days=1)),
                 "timezone": "Europe/Kyiv", "source": "АТ «Оператор ринку»",
                 "source_url": "https://www.oree.com.ua/index.php/pricectr", "trade_zone": TRADE_ZONE,
-                "source_method": "api" if self._api_key else "public_xls"}
+                "source_method": "api" if self._api_key else "public_xls",
+                "integration": "rdn_tehnika"}
 
     def current_price(self, now: datetime) -> float | None:
         now = now.astimezone(UTC)

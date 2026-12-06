@@ -1,0 +1,8 @@
+"""Shared integration and distribution identifiers."""
+DOMAIN = "rdn_tehnika"
+VERSION = "0.5.0-alpha.1"
+TITLE = "РДН · ТЕХНіКА"
+UNIQUE_ID = "oes_ukraine"
+SENSOR_UNIQUE_ID = "oes_ukraine_prices"
+CARD_PATH = "/rdn_tehnika/rdn-tehnika-card.js"
+CARD_URL = f"{CARD_PATH}?v={VERSION}"

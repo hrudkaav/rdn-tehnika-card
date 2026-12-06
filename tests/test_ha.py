@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 import aiohttp
 
+from homeassistant.auth import auth_manager_from_config
 from homeassistant.config_entries import ConfigEntries
 from homeassistant.bootstrap import async_load_base_functionality
 from homeassistant.core import HomeAssistant
@@ -24,6 +25,7 @@ async def test_yaml_sensor_loads_and_keeps_days_independent(tmp_path, with_key):
     hass.config_entries = ConfigEntries(hass, {})
     async_setup_loader(hass)
     assert await async_load_base_functionality(hass)
+    hass.auth = await auth_manager_from_config(hass, [], [])
     await hass.config.async_set_time_zone("America/New_York")
     sensor = importlib.import_module("custom_components.rdn_tehnika.sensor")
     api = importlib.import_module("custom_components.rdn_tehnika.api")
