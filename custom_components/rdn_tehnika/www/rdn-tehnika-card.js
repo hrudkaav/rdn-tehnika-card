@@ -1,6 +1,6 @@
 (() => {
 const tag = 'rdn-tehnika-card';
-const VERSION = '0.5.0-alpha.1';
+const VERSION = '0.6.0-alpha.1';
 const defaults = {theme:'auto', layout:'expanded', title:'РДН · ТЕХНіКА', show_stats:true, show_hours:true, show_details:true};
 const quickKeys = ['theme','layout','chart_height','show_stats','show_hours','show_details','demo','entity'];
 const appearanceKeys = ['theme','layout','chart_height','show_stats','show_hours','show_details'];
@@ -21,8 +21,11 @@ const dateFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, year:'numeric
 const timeFmt = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
 const offsetFmt = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, timeZoneName:'shortOffset' });
 const priceFmt = new Intl.NumberFormat('uk-UA', { minimumFractionDigits:2, maximumFractionDigits:3 });
-const displayDate = new Intl.DateTimeFormat('uk-UA', { timeZone:zone, day:'numeric', month:'long' });
 const dayKey = ms => dateFmt.format(ms);
+const shortDate = ms => {const day=dayKey(ms);return day.slice(8,10)+'.'+day.slice(5,7);};
+// Fixed 1 UAH bands, independent of the day's minimum and maximum.
+const priceBand = price => Math.max(1,Math.min(15,Math.floor(price)));
+const priceColor = price => 'hsl('+((15-priceBand(price))*120/14).toFixed(2)+', 72%, 44%)';
 const p = n => Number.isFinite(n) ? priceFmt.format(n) : '—';
 const demo = [
  [7,6.5,6.05066,4.5,4.19899,4.979,7.35,8,12,14.8,14.8421,14.3,14.01,13.975,14.8,13.092,11.99,11.99,12.5,14.9,14,12.5,12.5,10.8],
@@ -34,13 +37,13 @@ const extraStyle = `
 ha-card{--rdn-bg:var(--ha-card-background,var(--card-background-color,#fff));--rdn-text:var(--primary-text-color,#172e27);--rdn-muted:var(--secondary-text-color,#536a61);--rdn-stat:var(--secondary-background-color,#f1f6f3);--rdn-line:var(--divider-color,#dbe5de);background:var(--rdn-bg);color:var(--rdn-text)}
 ha-card[data-theme=light]{--rdn-bg:#f8fcfa;--rdn-text:#17382d;--rdn-muted:#526c61;--rdn-stat:#eaf3ee;--rdn-line:#d3e1d9;color-scheme:light}
 ha-card[data-theme=dark]{--rdn-bg:#18231f;--rdn-text:#e4f2eb;--rdn-muted:#a6bfb2;--rdn-stat:#24362d;--rdn-line:#3c5146;color-scheme:dark}
-.sub,.status,.axis,.unit,.foot{color:var(--rdn-muted)}.stat{background:var(--rdn-stat)}
-.chart{height:var(--rdn-chart-height,146px);background:repeating-linear-gradient(to top,transparent 0%,transparent calc(25% - 1px),var(--rdn-line) 25%)}
-.tabs button{border-color:var(--rdn-line)}.marker,.zero{background:var(--rdn-text)}.marker span{background:var(--rdn-bg)}.selected .fill{outline-color:var(--rdn-text)}
-a{color:var(--primary-color,#32a88a)}.actions{display:flex;align-items:center;gap:8px}.settings-toggle{min-width:40px;min-height:40px;border-radius:12px;border:1px solid var(--rdn-line);background:var(--rdn-stat);color:var(--rdn-text);font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.status,.axis,.unit,.tab-date{color:var(--rdn-muted)}.stat{background:var(--rdn-stat)}
+.chart{height:var(--rdn-chart-height,128px);background:repeating-linear-gradient(to top,transparent 0%,transparent calc(25% - 1px),var(--rdn-line) 25%)}
+.tabs button{border-color:var(--rdn-line)}.zero{background:var(--rdn-muted)}.selected .fill{outline-color:var(--rdn-text)}
+a{color:var(--primary-color,#32a88a)}.actions{display:flex;align-items:center;gap:8px}.settings-toggle{min-width:36px;min-height:36px;border-radius:10px;border:1px solid var(--rdn-line);background:var(--rdn-stat);color:var(--rdn-text);font:inherit;font-size:20px;font-weight:800;cursor:pointer}
 .settings{margin:12px 0;padding:12px;border:1px solid var(--rdn-line);border-radius:12px;background:var(--rdn-stat)}.settings-note{font-size:12px;color:var(--rdn-muted)}.settings>button{padding:10px;min-height:40px;background:transparent;color:inherit;border:1px solid var(--rdn-line);border-radius:8px;cursor:pointer}
-ha-card[data-layout=compact]{padding:10px}.title{overflow-wrap:anywhere}ha-card[data-layout=compact] .title{font-size:16px}ha-card[data-layout=compact] .tabs{margin:8px 0}ha-card[data-layout=compact] .tabs button{min-height:36px;padding:5px}ha-card[data-layout=compact] .stat{padding:5px 7px}ha-card[data-layout=compact] .stat strong{font-size:17px}ha-card[data-layout=compact] .foot{margin-top:4px;font-size:10px}ha-card[data-layout=compact] .chart{margin-top:16px}
-@media(max-width:350px){ha-card{padding:12px}.header{gap:5px}.title{font-size:16px}.actions{gap:4px}.badge{padding:4px 6px}}
+ha-card[data-layout=compact]{padding:8px 10px}.title{overflow-wrap:anywhere}ha-card[data-layout=compact] .title{font-size:16px}ha-card[data-layout=compact] .tabs{margin:6px 0}ha-card[data-layout=compact] .tabs button{min-height:32px;padding:3px 5px}ha-card[data-layout=compact] .stat{padding:4px 7px;min-height:42px}ha-card[data-layout=compact] .stat strong{font-size:17px}ha-card[data-layout=compact] .chart{margin-top:7px}ha-card[data-layout=compact] .axis{font-size:10px}
+@media(max-width:350px){.header{gap:5px}.title{font-size:16px}.actions{gap:4px}.badge{padding:4px 6px}}
 `;
 
 const setupPath = '/config/integrations/dashboard/add?domain=rdn_tehnika';
@@ -167,11 +170,48 @@ class Card extends HTMLElement {
    this.tab = 0;
    this.selection = null;
    const root = this.attachShadow({mode:'open'});
-   root.innerHTML = '<style>'
-   + ':host{display:block}ha-card{display:block;padding:16px;color:var(--primary-text-color,#172e27);font:inherit}.header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px}.title{font-size:19px;font-weight:750}.sub,.status,.axis,.unit{color:var(--secondary-text-color,#536a61);font-size:12px}.sub{margin-top:3px}.badge{padding:4px 9px;border-radius:20px;background:#f4df9e;color:#3e310b;font-size:11px;font-weight:700}.tabs{display:flex;margin:14px 0 12px;gap:6px}.tabs button{flex:1;border:1px solid var(--divider-color,#ccd5d0);background:transparent;color:inherit;border-radius:10px;padding:8px;min-height:39px;font:inherit;cursor:pointer}.tabs button[aria-pressed=true]{background:#d5eee3;color:#163c2d;border-color:transparent;font-weight:700}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}.stat{padding:8px;border-radius:10px;background:var(--secondary-background-color,#f1f6f3)}.stat strong{display:block;font-size:clamp(14px,4vw,21px);font-variant-numeric:tabular-nums}.chart{height:146px;position:relative;margin-top:18px;background:repeating-linear-gradient(to top,transparent 0%,transparent calc(25% - 1px),var(--divider-color,#dbe5de) 25%)}.zero{position:absolute;left:0;right:0;height:1px;background:var(--secondary-text-color,#536a61);pointer-events:none}.bars{height:100%;display:grid;position:relative;gap:clamp(1px,.55vw,4px)}.bar{padding:0;position:relative;min-width:0;border:0;border-radius:4px;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation}.bar:focus-visible,.tabs button:focus-visible{outline:2px solid var(--primary-color,#218466);outline-offset:2px;z-index:2}.fill{position:absolute;left:0;right:0;border-radius:4px 4px 1px 1px;background:#5aab8e;pointer-events:none}.cheap .fill{background:#9fc96b}.costly .fill{background:#e6a365}.active .fill{background:#168366}.selected .fill{outline:2px solid var(--primary-text-color,#172e27);outline-offset:-2px}.marker{position:absolute;width:2px;top:0;bottom:0;background:var(--primary-text-color,#172e27);pointer-events:none;transform:translateX(-50%);z-index:3}.marker span{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:10px;background:var(--card-background-color,#fff);white-space:nowrap}.axis{display:flex;justify-content:space-between;margin:5px 0}.details{min-height:20px;font-size:13px;font-variant-numeric:tabular-nums}.status{min-height:58px;padding:14px 3px}.foot{margin-top:8px;font-size:11px;color:var(--secondary-text-color,#536a61)}[hidden]{display:none!important}'
-   + extraStyle + '</style><ha-card><div class="header"><div><div class="title">РДН · ТЕХНіКА</div><div class="sub"></div></div><div class="actions"><span class="badge" hidden>ДЕМО</span><button class="settings-toggle" type="button" aria-label="Налаштування ТЕХНіКА" aria-expanded="false">Т</button></div></div><section class="settings" aria-label="Налаштування вигляду" hidden></section><div class="tabs" aria-label="День графіка"><button type="button">Сьогодні</button><button type="button">Завтра</button></div><div class="stats"></div><div class="status" role="status" hidden></div><rdn-tehnika-source class="source-onboarding" hidden></rdn-tehnika-source><div class="graph" hidden><div class="chart" aria-label="Погодинні ціни"><div class="zero"></div><div class="bars"></div><div class="marker" hidden><span>зараз</span></div></div><div class="axis"></div><div class="details" aria-live="polite"></div></div><div class="foot">Ціни РДН, грн/кВт·год · не тариф постачальника<br>Джерело: <a href="https://www.oree.com.ua/" target="_blank" rel="noopener noreferrer">АТ «Оператор ринку»</a></div></ha-card>';
+   root.innerHTML = `<style>
+:host{display:block}
+ha-card{display:block;padding:12px;font:inherit}
+.header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.header>div:first-child{min-width:0}.title{font-size:18px;font-weight:750}
+.badge{padding:4px 7px;border-radius:20px;background:#f4df9e;color:#3e310b;font-size:10px;font-weight:700}
+.tabs{display:flex;margin:9px 0 8px;gap:6px}
+.tabs button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 7px;flex:1;min-width:0;min-height:36px;border:1px solid var(--rdn-line);background:transparent;color:inherit;border-radius:10px;padding:5px 7px;font:inherit;font-size:14px;cursor:pointer}
+.tab-date{font-size:11px;font-weight:500}
+.tabs button[aria-pressed=true]{background:#d5eee3;color:#163c2d;border-color:transparent;font-weight:700}
+.tabs button[aria-pressed=true] .tab-date{color:#315e4d}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stat{box-sizing:border-box;min-width:0;min-height:48px;padding:5px 8px;border:0;border-radius:9px;color:inherit;font:inherit;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.current-stat{cursor:pointer;touch-action:manipulation}.unit{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.stat strong{display:block;font-size:clamp(15px,4vw,19px);line-height:1.3;font-variant-numeric:tabular-nums}
+.chart{position:relative;margin-top:10px}
+.zero{position:absolute;left:0;right:0;height:1px;pointer-events:none}
+.bars{height:100%;display:grid;position:relative;gap:clamp(2px,.55vw,4px)}
+.bar{padding:0;position:relative;min-width:0;border:0;border-radius:4px;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation}
+.bar:focus-visible,.tabs button:focus-visible,.current-stat:focus-visible,.settings-toggle:focus-visible{outline:2px solid var(--primary-color,#218466);outline-offset:2px;z-index:3}
+.fill{position:absolute;left:0;right:0;border-radius:4px 4px 1px 1px;background:var(--rdn-price-color);pointer-events:none}
+.active .fill{z-index:1;box-shadow:0 0 4px 1px var(--rdn-price-color),0 0 10px 3px var(--rdn-price-color)}
+.selected .fill{z-index:2;outline:2px solid var(--rdn-text);outline-offset:-2px}
+.axis{display:flex;justify-content:space-between;margin:5px 0;font-size:11px}
+.details{min-height:18px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.status{min-height:48px;padding:12px 3px;font-size:12px}
+.market-source{font-size:12px;line-height:1.5;color:var(--rdn-muted)}
+[hidden]{display:none!important}
+${extraStyle}
+</style>
+<ha-card>
+ <div class="header"><div><div class="title">РДН · ТЕХНіКА</div></div><div class="actions"><span class="badge" hidden>ДЕМО</span><button class="settings-toggle" type="button" aria-label="Налаштування ТЕХНіКА" aria-expanded="false">Т</button></div></div>
+ <section class="settings" aria-label="Налаштування вигляду" hidden></section>
+ <div class="tabs" aria-label="День графіка"><button type="button"><span>Сьогодні</span><span class="tab-date"></span></button><button type="button"><span>Завтра</span><span class="tab-date"></span></button></div>
+ <div class="stats"><button class="stat current-stat" type="button"><span class="unit">Зараз</span><strong></strong></button><div class="stat min-stat"><span class="unit">Мін.</span><strong></strong></div><div class="stat max-stat"><span class="unit">Макс.</span><strong></strong></div></div>
+ <div class="status" role="status" hidden></div>
+ <rdn-tehnika-source class="source-onboarding" hidden></rdn-tehnika-source>
+ <div class="graph" hidden><div class="chart" aria-label="Погодинні ціни"><div class="zero"></div><div class="bars"></div></div><div class="axis"></div><div class="details" aria-live="polite"></div></div>
+</ha-card>`;
    this.$ = s => root.querySelector(s);
    this.$('.settings-toggle').addEventListener('click',()=>this.toggleSettings());
+   this.$('.current-stat').addEventListener('click',()=>{this.selection=null;this.tab=0;this.render();});
    this.$('.source-onboarding').addEventListener('use-source',e=>{e.stopPropagation();this.useSource(e.detail.entity);});
    this.tabs = Array.from(root.querySelectorAll('.tabs button'));
    this.tabs.forEach((b,i) => b.addEventListener('click', () => {
@@ -233,7 +273,9 @@ class Card extends HTMLElement {
    });
    const source=document.createElement('rdn-tehnika-source');source.setConfig(this.config);source.hass=this.ha;
    source.addEventListener('use-source',e=>{e.stopPropagation();this.useSource(e.detail.entity);});
-   panel.append(form,source,note,reset);panel.hidden=false;
+   const market=document.createElement('p');market.className='market-source';
+   market.innerHTML='Ціни РДН, грн/кВт·год · не тариф постачальника.<br>Джерело: <a href="https://www.oree.com.ua/" target="_blank" rel="noopener noreferrer">АТ «Оператор ринку»</a>';
+   panel.append(form,source,market,note,reset);panel.hidden=false;
    this.$('.settings-toggle').setAttribute('aria-expanded','true');
  }
  persistQuick() {
@@ -286,36 +328,51 @@ class Card extends HTMLElement {
    const c=this.config;
    const surface=this.$('ha-card');
    surface.dataset.theme=c.theme; surface.dataset.layout=c.layout;
-   surface.style.setProperty('--rdn-chart-height',(c.chart_height || (c.layout==='compact'?96:146))+'px');
+   surface.style.setProperty('--rdn-chart-height',(c.chart_height || (c.layout==='compact'?88:128))+'px');
    this.$('.title').textContent=c.title??defaults.title;
    this.$('.stats').hidden=c.show_stats===false;
    this.$('.axis').hidden=c.show_hours===false;
    this.$('.details').hidden=c.show_details===false;
    const testing=this.config.demo===true, now=testing ? base+11.4*hour : realNow;
-   const {date,rows,msg}=this.read(now);
+   const {rows,msg}=this.read(now);
    this.$('.badge').hidden=!testing;
    const onboarding=this.$('.source-onboarding');onboarding.hidden=testing||!!this.state;onboarding.setConfig(this.config);onboarding.hass=this.ha;
    const quickSource=this.$('.settings rdn-tehnika-source');if(quickSource){quickSource.setConfig(this.config);quickSource.hass=this.ha;}
-   this.$('.sub').textContent=displayDate.format(date)+' · '+(testing?'тестові дані':'час Києва');
-   this.tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===this.tab)));
+   const today=new Date(dayKey(now)+'T12:00:00Z');
+   this.tabs.forEach((b,i)=>{
+     const date=new Date(today);date.setUTCDate(date.getUTCDate()+i);
+     b.querySelector('.tab-date').textContent=shortDate(date);
+     b.setAttribute('aria-pressed',String(i===this.tab));
+   });
    this.$('.status').hidden=!msg; this.$('.status').textContent=msg||'';
    this.$('.graph').hidden=!rows;
    const active=rows?.findIndex(r=>r.start<=now&&now<r.end)??-1;
    const nums=rows?.map(r=>r.price)||[];
    const min=nums.length?Math.min(...nums):NaN, max=nums.length?Math.max(...nums):NaN;
-   this.$('.stats').innerHTML=[[this.tab?'Середня':'Зараз',this.tab&&nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:rows?.[active]?.price],['Мін.',min],['Макс.',max]].map(([k,n])=>'<div class="stat"><div class="unit">'+k+'</div><strong>'+p(n)+'</strong></div>').join('');
-   if (!rows) return;
+   const selected=rows?.find(r=>r.start===this.selection);
+   if(!selected)this.selection=null;
+   const chosen=selected||rows?.[active];
+   const current=this.$('.current-stat');
+   current.querySelector('.unit').textContent=selected?this.interval(selected,rows):this.tab?'Обери годину':'Зараз';
+   current.querySelector('strong').textContent=p(chosen?.price);
+   current.setAttribute('aria-label',(chosen?this.interval(chosen,rows)+': '+p(chosen.price)+' грн/кВт·год. ':'')+'Повернутися до поточної години');
+   current.title='Повернутися до поточної години';
+   this.$('.min-stat strong').textContent=p(min);
+   this.$('.max-stat strong').textContent=p(max);
+   if (!rows) {this.$('.bars').replaceChildren();this.$('.details').textContent='';this.key=null;return;}
    const low=Math.min(0,min),high=Math.max(0,max), range=high-low||1;
    this.$('.zero').style.bottom=(100*(0-low)/range)+'%';
    const bars=this.$('.bars');
    bars.style.gridTemplateColumns='repeat('+rows.length+', minmax(0,1fr))';
    const key=JSON.stringify([rows,active, this.selection]);
-   const chosen=rows.find(r=>r.start===this.selection)||rows[active];
    if(key!==this.key) {
      this.key=key; bars.replaceChildren();
      rows.forEach((r,i)=>{
        const b=document.createElement('button'); b.type='button';
-       b.className='bar'+(i===active?' active':'')+(r.start===this.selection?' selected':'')+(r.price===min?' cheap':r.price===max?' costly':'');
+       b.className='bar'+(i===active?' active':'')+(r.start===this.selection?' selected':'');
+       b.dataset.priceBand=String(priceBand(r.price));
+       b.style.setProperty('--rdn-price-color',priceColor(r.price));
+       if(i===active)b.setAttribute('aria-current','time');
        b.title=this.interval(r,rows)+': '+p(r.price)+' грн/кВт·год';
        b.setAttribute('aria-label',b.title);
        b.setAttribute('aria-pressed',String(r.start===this.selection));
@@ -327,9 +384,6 @@ class Card extends HTMLElement {
      });
    }
    this.$('.axis').innerHTML=rows.length===24 ? '<span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>' : '<span>00:00</span><span>'+rows.length+(rows.length===25?' годин':' години')+'</span><span>24:00</span>';
-   // Put the marker inside the actual flex-width hourly column.
-   const marker=this.$('.marker'); marker.hidden=active<0;
-   if(active>=0){const b=bars.children[active];const fraction=(now-rows[active].start)/hour;marker.style.left='calc('+((active+fraction)/rows.length*100)+'%)';if(b?.offsetWidth) marker.style.left=(b.offsetLeft+b.offsetWidth*fraction)+'px';}
    const detail=chosen?this.interval(chosen,rows)+' · '+p(chosen.price)+' грн/кВт·год':'Натисни на стовпчик, щоб побачити ціну.';
    if(this.$('.details').textContent!==detail)this.$('.details').textContent=detail;
  }
