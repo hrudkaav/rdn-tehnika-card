@@ -19,15 +19,17 @@ function day(date,prices=Array.from({length:24},(_,i)=>i%15+1)){
 function bind(card,today=day('2026-12-09'),tomorrow=day('2026-12-10'),state='13'){
  card.hass={states:{'sensor.price':{state,attributes:{integration:'rdn_tehnika',today,tomorrow}}}};
 }
-const reading=(root,index=0)=>root.querySelector(index?'.day-tomorrow .reading':'.day-today .reading');
+const reading=(root,index=0)=>root.querySelector(index?'.day-tomorrow .reading':'.header .reading');
 const bars=(root,index=0)=>[...root.querySelectorAll(index?'.day-tomorrow .bar':'.day-today .bar')];
-test('header dates and embedded brand replace the title; summaries replace tiles and footer',()=>{
+test('header price strip replaces day buttons and keeps brand; no duplicate summary or footer',()=>{
  const {dom,card,root}=setup();bind(card);
- assert.deepEqual([...root.querySelectorAll('.tab-date')].map(e=>e.textContent),['09.12','10.12']);
+ assert.equal(root.querySelector('.header .range').getAttribute('aria-label'),'Ціни сьогодні, 09.12');
+ for(const q of ['.tabs','.tab-date','.today-toggle','.tomorrow-toggle'])assert.equal(root.querySelector(q),null,q);
+ assert.equal(root.querySelector('.day-today .range'),null);
  for(const q of ['.title','.stats','.stat','.sub','.foot','.marker','.details'])assert.equal(root.querySelector(q),null,q);
  assert.match(root.querySelector('.settings-toggle img').src,/^data:image\/webp;base64,/);
  assert.equal(root.querySelector('.settings-toggle').getAttribute('aria-label'),'Налаштування ТЕХНіКА');
- assert.equal(root.querySelector('.day-today .minimum').textContent,'Мін 1,00');assert.equal(root.querySelector('.day-today .maximum').textContent,'Макс 15,00');
+ assert.equal(root.querySelector('.header .minimum').textContent,'Мін 1,00');assert.equal(root.querySelector('.header .maximum').textContent,'Макс 15,00');
  assert.match(root.querySelector('.range').style.backgroundImage,/linear-gradient/);
  card.toggleSettings();const link=root.querySelector('.market-source a');assert.equal(link.href,'https://www.oree.com.ua/');assert.match(link.rel,/noopener/);
  dom.window.close();
@@ -41,19 +43,20 @@ test('hour selection updates the narrow reading; only the actual current bar is 
  bind(card);assert.equal(reading(root).textContent,'03:00 · 4,00');reading(root).click();
  assert.equal(reading(root).textContent,'Зараз · 14,00');assert.equal(root.querySelector('.selected'),null);dom.window.close();
 });
-test('tomorrow strip and header toggle disclose a second graph without replacing today',()=>{
+test('only the lower strip discloses tomorrow, without replacing today',()=>{
  const {dom,card,root}=setup();bind(card);
  const strip=root.querySelector('.tomorrow-strip'),today=root.querySelector('.day-today .graph');
  assert.equal(strip.disabled,false);assert.equal(strip.children.length,24);assert.equal(root.querySelector('#tomorrow-graph').hidden,true);
  const todayBars=bars(root);strip.click();
  assert.equal(root.querySelector('#tomorrow-graph').hidden,false);assert.equal(today.hidden,false);assert.equal(bars(root)[0],todayBars[0]);
- assert.equal(strip.getAttribute('aria-expanded'),'true');assert.equal(root.querySelector('.tomorrow-toggle').getAttribute('aria-expanded'),'true');
+ assert.equal(strip.getAttribute('aria-expanded'),'true');assert.equal(root.querySelector('.tomorrow-toggle'),null);
  assert.equal(bars(root,1).length,24);assert.equal(root.querySelectorAll('.day-tomorrow .active').length,0);
  bars(root,1)[7].click();assert.equal(reading(root,1).textContent,'07:00 · 8,00');assert.equal(reading(root).textContent,'Зараз · 13,00');
  bind(card);assert.equal(root.querySelector('#tomorrow-graph').hidden,false);assert.equal(reading(root,1).textContent,'07:00 · 8,00');
  strip.click();assert.equal(root.querySelector('#tomorrow-graph').hidden,true);
- root.querySelector('.tomorrow-toggle').click();assert.equal(root.querySelector('#tomorrow-graph').hidden,false);
- root.querySelector('.today-toggle').click();assert.equal(root.querySelector('#tomorrow-graph').hidden,true);
+ strip.click();assert.equal(root.querySelector('#tomorrow-graph').hidden,false);
+ reading(root).click();assert.equal(root.querySelector('#tomorrow-graph').hidden,false,'reading resets price without hiding tomorrow');
+ strip.click();assert.equal(root.querySelector('#tomorrow-graph').hidden,true);
  dom.window.close();
 });
 test('unpublished, failed or stale tomorrow stays as disabled gray cells; recovered data is collapsed',()=>{
@@ -61,7 +64,7 @@ test('unpublished, failed or stale tomorrow stays as disabled gray cells; recove
  for(const [status,date] of [['not_published','2026-12-10'],['error','2026-12-10'],['ok','2026-12-11']]){
   bind(card,day('2026-12-09'),{date,status,prices:[]});
   const strip=root.querySelector('.tomorrow-strip');assert.equal(strip.disabled,true);assert.equal(strip.children.length,24);
-  assert.equal(root.querySelector('#tomorrow-graph').hidden,true);assert.equal(root.querySelector('.tomorrow-toggle').disabled,true);
+  assert.equal(root.querySelector('#tomorrow-graph').hidden,true);assert.equal(root.querySelector('.tomorrow-toggle'),null);
   assert.ok([...strip.children].every(c=>!c.style.getPropertyValue('--rdn-price-color')));
   strip.click();assert.equal(root.querySelector('#tomorrow-graph').hidden,true);
  }
@@ -79,11 +82,11 @@ test('15 price bands and clamped extremes are shared by full graphs and tomorrow
 });
 test('Kyiv midnight and year-end reset both selections and disclosure without stale prices',()=>{
  const {dom,card,root,tick}=setup('2026-12-08T22:30:00Z');bind(card);
- assert.equal(root.querySelector('.tab-date').textContent,'09.12');bars(root)[3].click();root.querySelector('.tomorrow-strip').click();bars(root,1)[4].click();
- tick('2026-12-09T22:01:00Z');assert.equal(root.querySelector('.tab-date').textContent,'10.12');
+ assert.equal(root.querySelector('.header .range').getAttribute('aria-label'),'Ціни сьогодні, 09.12');bars(root)[3].click();root.querySelector('.tomorrow-strip').click();bars(root,1)[4].click();
+ tick('2026-12-09T22:01:00Z');assert.equal(root.querySelector('.header .range').getAttribute('aria-label'),'Ціни сьогодні, 10.12');
  assert.equal(root.querySelector('.day-today .graph').hidden,true);assert.equal(root.querySelector('#tomorrow-graph').hidden,true);
  assert.equal(card.selections.every(s=>s===null),true);assert.equal(root.querySelector('.tomorrow-strip').disabled,true);
- tick('2026-12-31T23:30:00+02:00');assert.deepEqual([...root.querySelectorAll('.tab-date')].map(x=>x.textContent),['31.12','01.01']);dom.window.close();
+ tick('2026-12-31T23:30:00+02:00');assert.equal(root.querySelector('.header .range').getAttribute('aria-label'),'Ціни сьогодні, 31.12');assert.equal(root.querySelector('.day-tomorrow .range').getAttribute('aria-label'),'Ціни завтра, 01.01');dom.window.close();
 });
 test('23/25-hour tomorrow rows, including gray placeholders, preserve the real Kyiv day length',()=>{
  const result=spawnSync(process.env.PYTHON||'python',['tests/card_fixture.py'],{encoding:'utf8'});assert.equal(result.status,0,result.stderr);const days=JSON.parse(result.stdout);

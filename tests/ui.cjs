@@ -1,5 +1,5 @@
-// Optional real-browser checks: requires Playwright and CHROMIUM_PATH.
-const {chromium}=require('playwright');
+// Optional real-browser checks: Playwright; BROWSER=webkit or CHROMIUM_PATH.
+const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const http=require('node:http');
@@ -12,7 +12,7 @@ const http=require('node:http');
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  let browser;
  try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ browser=process.env.BROWSER==='webkit'?await webkit.launch({headless:true}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const url='http://127.0.0.1:'+server.address().port+'/preview.html';
@@ -42,10 +42,15 @@ const http=require('node:http');
  assert.ok(result.compact<result.expanded-25);assert.notEqual(result.dark,result.light);assert.notEqual(result.autoDark,result.autoLight);
  assert.equal(result.safeTitle,'<img src=x onerror=alert(1)>');assert.equal(result.changed,'dark');assert.equal(result.order[0],'theme');
  for(const k of ['hidden','noInjectedImage','sameId','persisted','resets','independent','sourceInMenu'])assert.ok(result[k],k);
- const card=page.locator('rdn-tehnika-card'),today=card.locator('.day-today'),tomorrow=card.locator('.day-tomorrow'),strip=card.locator('.tomorrow-strip');
+ const card=page.locator('rdn-tehnika-card'),today=card.locator('.day-today'),tomorrow=card.locator('.day-tomorrow'),strip=card.locator('.tomorrow-strip'),reading=card.locator('.header .reading');
  const icon=await card.locator('.settings-toggle img').evaluate(img=>({complete:img.complete,width:img.naturalWidth}));assert.deepEqual(icon,{complete:true,width:512});
  assert.equal(await card.locator('.title,.stat,.details,.marker').count(),0);
- await today.locator('.bar').nth(2).tap();assert.equal(await today.locator('.reading').textContent(),'02:00 · 6,051');
+ await page.waitForFunction(()=>document.querySelector('rdn-tehnika-card').shadowRoot.querySelector('.settings-toggle img').naturalWidth===512);
+ assert.equal(await card.locator('.tabs,.today-toggle,.tomorrow-toggle,.tab-date').count(),0);
+ assert.equal(await today.locator('.range').count(),0);
+ assert.equal(await card.locator('button[aria-controls=tomorrow-graph]').count(),1);
+ assert.ok(await card.locator('.header').evaluate(e=>e.contains(e.getRootNode().querySelector('.range'))));
+ await today.locator('.bar').nth(2).tap();assert.equal(await reading.textContent(),'02:00 · 6,051');
  assert.equal(await today.locator('.active').getAttribute('aria-current'),'time');
  const active=await today.locator('.active .fill').evaluate(e=>({outline:getComputedStyle(e).outlineStyle,width:getComputedStyle(e).outlineWidth,shadow:getComputedStyle(e).boxShadow}));
  assert.equal(active.outline,'solid');assert.equal(active.width,'2px');assert.match(active.shadow,/3px/);
@@ -59,10 +64,10 @@ const http=require('node:http');
  });
  assert.equal(geometry.today,geometry.tomorrow);assert.equal(geometry.strip,stripHeight);assert.ok(Math.max(...geometry.cellWidths)-Math.min(...geometry.cellWidths)<.1);assert.equal(new Set(geometry.cellHeights).size,1);assert.ok(Math.max(...geometry.centers)<.1);
  await tomorrow.locator('.bar').nth(8).tap();assert.equal(await tomorrow.locator('.reading').textContent(),'08:00 · 10,20');
- assert.equal(await today.locator('.reading').textContent(),'02:00 · 6,051');await strip.tap();assert.equal(await card.locator('#tomorrow-graph').isVisible(),false);
- await card.locator('.tomorrow-toggle').focus();await page.keyboard.press('Enter');assert.equal(await card.locator('#tomorrow-graph').isVisible(),true);
+ assert.equal(await reading.textContent(),'02:00 · 6,051');await strip.tap();assert.equal(await card.locator('#tomorrow-graph').isVisible(),false);
+ await strip.focus();await page.keyboard.press('Enter');assert.equal(await card.locator('#tomorrow-graph').isVisible(),true);
  await strip.focus();await page.keyboard.press('Space');assert.equal(await card.locator('#tomorrow-graph').isVisible(),false);
- await today.locator('.reading').tap();assert.match(await today.locator('.reading').textContent(),/^Зараз/);
+ await reading.tap();assert.match(await reading.textContent(),/^Зараз/);
  // Feed the backend contract for an unavailable tomorrow, then restore published prices.
  const unavailable=await card.evaluate(c=>{
   const previous=c.read.bind(c);const t=previous(Date.now(),0);c.read=(now,day=0)=>day?{date:t.date+86400000,msg:'Ціни на цей день ще не опубліковані.'}:t;c.render();
@@ -87,8 +92,20 @@ const http=require('node:http');
   const prev=await browser.newPage({viewport:{width:390,height:844}});
   await prev.route('**/rdn-tehnika-card.js',route=>route.fulfill({contentType:'application/javascript',body:fs.readFileSync(process.env.BASELINE_SCRIPT,'utf8')}));await prev.goto(url);
   result.previous=await prev.evaluate(()=>document.querySelector('rdn-tehnika-card').shadowRoot.querySelector('ha-card').getBoundingClientRect().height);
-  assert.ok(result.expanded<result.previous-60,'further height reduction');await prev.close();
+  assert.ok(result.expanded<result.previous-15,'further height reduction');
+  result.nativeMarginsBefore=await prev.evaluate(()=>{
+   const root=document.querySelector('rdn-tehnika-card').shadowRoot,style=document.createElement('style');
+   style.textContent='button{margin:2px;min-height:28px;-webkit-appearance:button;appearance:auto}';root.prepend(style);
+   const b=[...root.querySelectorAll('.day-today .bar')];return b[1].getBoundingClientRect().left-b[0].getBoundingClientRect().right;
+  });
+  assert.ok(result.nativeMarginsBefore>3,'the old missing-margin reset reproduces excess spacing');await prev.close();
  }
- assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:await browser.version(),...result,geometry,unavailable,widths,touchAndKeyboard:true,errors},null,2));
+ const nativeMarginsAfter=await card.evaluate(c=>{
+  const r=c.shadowRoot,style=document.createElement('style');style.textContent='button{margin:2px;min-height:28px;-webkit-appearance:button;appearance:auto}';r.prepend(style);
+  const b=[...r.querySelectorAll('.day-today .bar')],css=getComputedStyle(b[0]),rect=b[0].getBoundingClientRect();
+  return {gap:b[1].getBoundingClientRect().left-rect.right,margin:css.margin,appearance:css.getPropertyValue('-webkit-appearance'),height:rect.height,chart:r.querySelector('.day-today .chart').getBoundingClientRect().height};
+ });
+ assert.equal(nativeMarginsAfter.margin,'0px');assert.equal(nativeMarginsAfter.appearance,'none');assert.ok(Math.abs(nativeMarginsAfter.gap-1)<.1);assert.equal(nativeMarginsAfter.height,nativeMarginsAfter.chart);
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({nativeMarginsAfter,browser:await browser.version(),...result,geometry,unavailable,widths,touchAndKeyboard:true,errors},null,2));
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,6 +1,6 @@
 (() => {
 const tag = 'rdn-tehnika-card';
-const VERSION = '0.7.0-alpha.1';
+const VERSION = '0.8.0-alpha.1';
 const defaults = {theme:'auto', layout:'expanded', show_stats:true, show_hours:true};
 const quickKeys = ['theme','layout','chart_height','show_stats','show_hours','demo','entity'];
 const appearanceKeys = ['theme','layout','chart_height','show_stats','show_hours'];
@@ -181,13 +181,9 @@ class Card extends HTMLElement {
 :host{display:block}
 ha-card{display:block;position:relative;box-sizing:border-box;padding:9px 10px;font:inherit;border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--rdn-line));border-radius:var(--ha-card-border-radius,18px)}
 .header{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-.tabs{display:flex;flex:1;min-width:0;gap:5px}
-.tabs button{flex:1;min-width:0;min-height:30px;padding:3px 5px;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--rdn-line);border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
-.tab-date{font-size:10px;white-space:nowrap;color:var(--rdn-muted)}
-.today-toggle{font-weight:700!important;background:var(--rdn-stat)!important}
-.tomorrow-toggle[aria-expanded=true]{background:var(--rdn-stat)}
-.chevron{font-size:11px;line-height:1;transition:transform .15s}
-.tomorrow-toggle[aria-expanded=true] .chevron{transform:rotate(180deg)}
+.header .range{flex:1;min-width:0}
+.header .actions{margin-left:auto}
+button{-webkit-appearance:none;appearance:none;margin:0;box-sizing:border-box}
 .actions{display:flex;align-items:center;gap:4px;flex:none}
 .badge{padding:2px 4px;border-radius:8px;background:#e9d69a;color:#3e310b;font-size:8px;font-weight:700}
 .settings-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border:0;border-radius:50%;padding:0;overflow:hidden;background:transparent;cursor:pointer}
@@ -195,17 +191,17 @@ ha-card{display:block;position:relative;box-sizing:border-box;padding:9px 10px;f
 .range{position:relative;isolation:isolate;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px;min-height:22px;padding:0 6px;border-radius:6px;overflow:hidden;color:#fff;font-size:10px;font-variant-numeric:tabular-nums}
 .range::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.46);z-index:-1}
 .range>span{white-space:nowrap;text-shadow:0 1px 2px #162016}
-.reading{min-width:0;padding:2px 0;border:0;background:transparent;color:inherit;font:inherit;font-size:10px;font-weight:700;line-height:1.3;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #162016;touch-action:manipulation}
+.reading{min-width:0;min-height:0;width:100%;padding:2px 0;border:0;background:transparent;color:inherit;font:inherit;font-size:10px;font-weight:700;line-height:1.3;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #162016;touch-action:manipulation}
 .chart{height:var(--rdn-chart-height,112px);position:relative;margin-top:6px;background:repeating-linear-gradient(to top,transparent 0%,transparent calc(25% - 1px),var(--rdn-line) 25%)}
 .zero{position:absolute;left:0;right:0;height:1px;background:var(--rdn-muted);pointer-events:none}
 .bars{height:100%;display:grid;position:relative;gap:1px;margin:0 1px}
-.bar{padding:0;position:relative;min-width:0;border:0;border-radius:3px;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation}
-.fill{position:absolute;left:0;right:0;border-radius:3px 3px 1px 1px;background:var(--rdn-price-color);pointer-events:none}
+.bar{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;padding:0;box-sizing:border-box;line-height:0;-webkit-tap-highlight-color:transparent;position:relative;border:0;box-shadow:none;border-radius:3px;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation}
+.fill{display:block;box-sizing:border-box;position:absolute;left:0;right:0;border-radius:3px 3px 1px 1px;background:var(--rdn-price-color);pointer-events:none}
 .active .fill{z-index:2;outline:2px solid var(--rdn-text);outline-offset:0;box-shadow:inset 0 0 0 1px var(--rdn-bg),0 0 3px 1px var(--rdn-price-color)}
 .selected:not(.active) .fill{z-index:1;outline:1px dashed var(--rdn-text);outline-offset:-2px}
 .axis{display:flex;justify-content:space-between;margin:4px 0;color:var(--rdn-muted);font-size:10px;font-variant-numeric:tabular-nums}
 .status{padding:8px 0;color:var(--rdn-muted);font-size:12px;line-height:1.4}
-.tomorrow-strip{display:grid;box-sizing:border-box;width:100%;height:18px;margin:5px 0 0;padding:0;gap:1px;border:1px solid var(--rdn-line);border-radius:8px;overflow:hidden;background:var(--rdn-line);cursor:pointer;touch-action:manipulation}
+.tomorrow-strip{display:grid;box-sizing:border-box;min-width:0;min-height:0;line-height:0;width:100%;height:18px;margin:5px 0 0;padding:0;gap:1px;border:1px solid var(--rdn-line);border-radius:8px;overflow:hidden;background:var(--rdn-line);cursor:pointer;touch-action:manipulation}
 .tomorrow-strip .cell{height:100%;min-width:0;background:var(--rdn-price-color,var(--rdn-stat));pointer-events:none}
 .tomorrow-strip:disabled{cursor:default;opacity:1}
 .tomorrow-strip:disabled .cell{background:#8b8b8b;opacity:.28}
@@ -215,10 +211,7 @@ button:disabled{cursor:default}
 [hidden]{display:none!important}
 ${extraStyle}
 </style><ha-card>
- <div class="header"><div class="tabs" aria-label="Дні графіків">
- <button class="today-toggle" type="button" aria-label="Повернутися до поточної ціни сьогодні"><span>Сьогодні</span><span class="tab-date"></span></button>
- <button class="tomorrow-toggle" type="button" aria-expanded="false" aria-controls="tomorrow-graph"><span>Завтра</span><span class="tab-date"></span><span class="chevron" aria-hidden="true">⌄</span></button>
- </div><div class="actions"><span class="badge" hidden>ДЕМО</span><button class="settings-toggle" type="button" aria-label="Налаштування ТЕХНіКА" aria-expanded="false"><img src="${BRAND_ICON}" alt="" aria-hidden="true"></button></div></div>
+ <div class="header"><div class="actions"><span class="badge" hidden>ДЕМО</span><button class="settings-toggle" type="button" aria-label="Налаштування ТЕХНіКА" aria-expanded="false"><img src="${BRAND_ICON}" alt="" aria-hidden="true"></button></div></div>
  <section class="settings" aria-label="Налаштування вигляду" hidden></section>
  <rdn-tehnika-source class="source-onboarding" hidden></rdn-tehnika-source>
  ${dayMarkup('today',0)}
@@ -228,14 +221,13 @@ ${extraStyle}
    this.$ = selector => root.querySelector(selector);
    this.$('.settings-toggle').addEventListener('click',()=>this.toggleSettings());
    this.$('.source-onboarding').addEventListener('use-source',e=>{e.stopPropagation();this.useSource(e.detail.entity);});
-   this.tabs = Array.from(root.querySelectorAll('.tabs button'));
-   this.$('.today-toggle').addEventListener('click',()=>{this.selections[0]=null;this.tomorrowExpanded=false;this.render();});
-   this.$('.tomorrow-toggle').addEventListener('click',()=>this.toggleTomorrow());
+   this.ranges=[this.$('.day-today .range'),this.$('.day-tomorrow .range')];
+   this.$('.header').prepend(this.ranges[0]);
    this.$('.tomorrow-strip').addEventListener('click',()=>this.toggleTomorrow());
-   for(const panel of root.querySelectorAll('.day')){
-     panel.querySelector('.range').style.backgroundImage=priceGradient;
-     panel.querySelector('.reading').addEventListener('click',()=>{this.selections[Number(panel.dataset.day)]=null;this.render();});
-   }
+   this.ranges.forEach((range,index)=>{
+     range.style.backgroundImage=priceGradient;
+     range.addEventListener('click',e=>{if(e.target.closest('.reading')){this.selections[index]=null;this.render();}});
+   });
  }
  toggleTomorrow(){
    if(!this._hasTomorrow)return;
@@ -348,7 +340,8 @@ ${extraStyle}
  }
  renderDay(panel,data,now,index){
    const {rows,msg}=data;
-   panel.querySelector('.range').hidden=this.config.show_stats===false;
+   const summary=this.ranges[index];
+   summary.hidden=this.config.show_stats===false;
    panel.querySelector('.axis').hidden=this.config.show_hours===false;
    const status=panel.querySelector('.status');status.hidden=!msg;status.textContent=msg||'';
    panel.querySelector('.graph').hidden=!rows;
@@ -358,12 +351,12 @@ ${extraStyle}
    if(!selected)this.selections[index]=null;
    const chosen=selected||rows?.[active];
    const text=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
-   text(panel.querySelector('.minimum'),'Мін '+p(min));text(panel.querySelector('.maximum'),'Макс '+p(max));
+   text(summary.querySelector('.minimum'),'Мін '+p(min));text(summary.querySelector('.maximum'),'Макс '+p(max));
    let label=selected?timeFmt.format(selected.start):index?'Обери годину':'Зараз';
    if(selected && rows.some(r=>r!==selected&&timeFmt.format(r.start)===timeFmt.format(selected.start))){
      label+=' '+(offsetFmt.formatToParts(selected.start).find(part=>part.type==='timeZoneName')?.value||'');
    }
-   const reading=panel.querySelector('.reading');
+   const reading=summary.querySelector('.reading');
    text(reading,chosen?label+' · '+p(chosen.price):index?'Обери годину':'Зараз · —');
    reading.disabled=!rows;
    reading.setAttribute('aria-label',(chosen?this.interval(chosen,rows)+': '+p(chosen.price)+' грн/кВт·год. ':'')+(index?'Скинути вибір години завтра':'Повернутися до поточної години'));
@@ -404,16 +397,16 @@ ${extraStyle}
    if(!this._hasTomorrow)this.tomorrowExpanded=false;
    this.$('.badge').hidden=!testing;
    const date=new Date(day+'T12:00:00Z');
-   this.tabs.forEach((b,i)=>{const d=new Date(date);d.setUTCDate(d.getUTCDate()+i);b.querySelector('.tab-date').textContent=shortDate(d);});
+   this.ranges.forEach((range,i)=>{const d=new Date(date);d.setUTCDate(d.getUTCDate()+i);range.setAttribute('role','group');range.setAttribute('aria-label',(i?'Ціни завтра, ':'Ціни сьогодні, ')+shortDate(d));});
    const onboarding=this.$('.source-onboarding');onboarding.hidden=testing||!!this.state;onboarding.setConfig(c);onboarding.hass=this.ha;
    const source=this.$('.settings rdn-tehnika-source');if(source){source.setConfig(c);source.hass=this.ha;}
    this.renderDay(this.$('.day-today'),today,now,0);
    this.renderDay(this.$('.day-tomorrow'),tomorrow,now,1);
-   const strip=this.$('.tomorrow-strip'),toggle=this.$('.tomorrow-toggle');
-   strip.disabled=toggle.disabled=!this._hasTomorrow;
-   strip.setAttribute('aria-expanded',String(this.tomorrowExpanded));toggle.setAttribute('aria-expanded',String(this.tomorrowExpanded));
+   const strip=this.$('.tomorrow-strip');
+   strip.disabled=!this._hasTomorrow;
+   strip.setAttribute('aria-expanded',String(this.tomorrowExpanded));
    const message=this._hasTomorrow?(this.tomorrowExpanded?'Згорнути':'Розгорнути')+' графік на завтра, '+shortDate(new Date(date.getTime()+24*hour)):tomorrow.msg;
-   strip.setAttribute('aria-label',message);strip.title=message;toggle.title=message;
+   strip.setAttribute('aria-label',message);strip.title=message;
    this.$('#tomorrow-graph').hidden=!this.tomorrowExpanded;
    const count=tomorrow.rows?.length||this.expectedHours(now,1);
    strip.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';

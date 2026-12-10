@@ -1,6 +1,6 @@
 """Shared integration and distribution identifiers."""
 DOMAIN = "rdn_tehnika"
-VERSION = "0.7.0-alpha.1"
+VERSION = "0.8.0-alpha.1"
 TITLE = "РДН · ТЕХНіКА"
 UNIQUE_ID = "oes_ukraine"
 SENSOR_UNIQUE_ID = "oes_ukraine_prices"
