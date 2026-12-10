@@ -29,14 +29,15 @@ test('editor emits complete configurations, migrates old card, preserves unknown
  change(w,editor,'demo',false);assert.equal(last.demo,false);assert.equal(last.entity,'auto');
  assert.equal(editor.shadowRoot.querySelector('[data-key=entity]').disabled,false);dom.window.close();
 });
-test('layout and visibility affect the rendered card and title is plain text',()=>{
+test('layout and visibility affect both days; legacy title stays safe and invisible',()=>{
  const {dom,Card}=setup();const card=new Card();
  card.setConfig({...Card.getStubConfig(),layout:'compact',theme:'light',title:'<img src=x>',chart_height:125,show_stats:false,show_hours:false,show_details:false});
  const root=card.shadowRoot;assert.equal(root.querySelector('ha-card').dataset.layout,'compact');
  assert.equal(root.querySelector('ha-card').dataset.theme,'light');
  assert.equal(root.querySelector('ha-card').style.getPropertyValue('--rdn-chart-height'),'125px');
- assert.equal(root.querySelector('.title').textContent,'<img src=x>');assert.equal(root.querySelector('.title img'),null);
- for(const q of ['.stats','.axis','.details'])assert.equal(root.querySelector(q).hidden,true);
+ assert.equal(root.querySelector('.title'),null);assert.equal(root.querySelector('ha-card').getAttribute('aria-label'),'<img src=x>');assert.equal(root.querySelector('img[src=x]'),null);
+ for(const q of ['.range','.axis'])for(const el of root.querySelectorAll(q))assert.equal(el.hidden,true);
+ assert.equal(root.querySelector('.details'),null);
  assert.equal(card.getCardSize(),3);dom.window.close();
 });
 test('quick menu persists only this card, resets, and yields to HA config changes',()=>{

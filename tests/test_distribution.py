@@ -17,3 +17,10 @@ def test_hacs_package_contains_runtime_files_and_identical_card():
     version=manifest['version']
     assert f"const VERSION = '{version}';" in (ROOT/hacs['filename']).read_text()
     assert f'VERSION = "{version}"' in (package/'const.py').read_text()
+
+
+def test_supplied_brand_icon_is_embedded_without_network_dependency():
+    import base64
+    icon=(ROOT/'assets'/'tehnika-icon.webp').read_bytes()
+    source=(ROOT/'rdn-tehnika-card.js').read_text()
+    assert 'data:image/webp;base64,'+base64.b64encode(icon).decode() in source
