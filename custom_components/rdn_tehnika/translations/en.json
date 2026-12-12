@@ -19,5 +19,16 @@
       "already_configured_yaml": "An RDN sensor is already configured through YAML. Select it in your card; no additional sensor is needed.",
       "already_in_progress": "Setup is already in progress."
     }
+  },
+  "exceptions": {
+    "invalid": {
+      "message": "Invalid outage source: {detail}"
+    },
+    "conflict": {
+      "message": "The outage source changed. Reload its settings: {detail}"
+    },
+    "forbidden": {
+      "message": "An administrator account is required."
+    }
   }
 }

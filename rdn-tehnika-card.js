@@ -1,8 +1,8 @@
 (() => {
 const tag = 'rdn-tehnika-card';
-const VERSION = '0.8.0-alpha.1';
+const VERSION = '0.9.0-alpha.1';
 const defaults = {theme:'auto', layout:'expanded', show_stats:true, show_hours:true};
-const quickKeys = ['theme','layout','chart_height','show_stats','show_hours','demo','entity'];
+const quickKeys = ['theme','layout','chart_height','show_stats','show_hours','demo','entity','outage_source_id'];
 const appearanceKeys = ['theme','layout','chart_height','show_stats','show_hours'];
 const newId = () => globalThis.crypto?.randomUUID?.() || 'rdn-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 function normalize(config) {
@@ -53,7 +53,30 @@ const setupPath = '/config/integrations/dashboard/add?domain=rdn_tehnika';
 const managePath = '/config/integrations/integration/rdn_tehnika';
 const helpURL = 'https://github.com/hrudkaav/rdn-tehnika-card#встановлення';
 const candidates = hass => Object.entries(hass?.states||{}).filter(([id,s])=>id.startsWith('sensor.') &&
-  (s.attributes?.integration==='rdn_tehnika' || (s.attributes?.trade_zone==='10Y1001C--000182' && s.attributes?.source==='АТ «Оператор ринку»'))).map(([id])=>id).sort();
+  ((s.attributes?.integration==='rdn_tehnika' && !s.attributes?.source_kind) || (s.attributes?.trade_zone==='10Y1001C--000182' && s.attributes?.source==='АТ «Оператор ринку»'))).map(([id])=>id).sort();
+const outageProfiles = hass => Object.values(hass?.states||{}).filter(s=>s.state!=='unavailable' && s.attributes?.integration==='rdn_tehnika' && s.attributes?.source_kind==='tehnika_outage_source' && s.attributes?.schema_version===1);
+const outageProtocol = hass => Object.values(hass?.states||{}).some(s=>s.state==='ready' && s.attributes?.integration==='rdn_tehnika' && s.attributes?.source_kind==='tehnika_outage_registry' && s.attributes?.protocol_versions?.includes(1));
+const outageLabels={ok:'Графік доступний',no_outages:'Відключень не заплановано',not_published:'Графік ще не опубліковано',unpublished:'Графік ще не опубліковано',waiting_for_schedule:'Очікуємо графік',emergency:'Аварійні обмеження',no_data:'Немає даних відключень',error:'Помилка даних відключень',loading:'Завантаження графіка',unavailable:'Джерело тимчасово недоступне',stale:'Графік іншої дати',invalid:'Некоректний графік',missing_entity:'Сутність графіка не знайдена',calendar_read:'Не вдалося прочитати календар',missing_status:'Статус графіка невідомий',empty:'Джерело не підтвердило графік',dst_unverified_grid:'Не визначено графік для дня переведення годинника',unverifiable_date:'Не вдалося підтвердити дату графіка',operator_notice:'Аварійні обмеження в оператора',address_emergency:'Аварійні обмеження для об’єкта',partial:'Частковий графік',forecast:'Прогноз',probable_only:'Лише ймовірні відключення'};
+class OutageControl extends HTMLElement {
+ constructor(){super();this.attachShadow({mode:'open'});}
+ setConfig(config){this.config=config;this.draw();}
+ set hass(value){this.ha=value;this.draw();}
+ draw(){
+   if(!this.config)return;
+   const profiles=outageProfiles(this.ha),id=this.config.outage_source_id||'',selected=profiles.find(s=>s.attributes.source_id===id);
+   const sig=JSON.stringify([id,profiles.map(s=>s.attributes),outageProtocol(this.ha)]);if(sig===this.signature)return;this.signature=sig;
+   const root=this.shadowRoot;root.innerHTML='<style>:host{display:block;margin:10px 0;font:inherit}label{display:grid;gap:6px;font-size:14px}select{box-sizing:border-box;width:100%;min-height:40px;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,inherit);font:inherit;padding:8px}p{font-size:12px;line-height:1.5;color:var(--secondary-text-color,inherit);margin:6px 0}</style><label>Джерело відключень<select aria-label="Джерело відключень"></select></label><p role="status"></p>';
+   const select=root.querySelector('select');
+   const add=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);};
+   add('','Без накладення відключень');for(const s of profiles)add(s.attributes.source_id,s.attributes.label||s.attributes.source_id);
+   if(id&&!selected)add(id,'Джерело недоступне · '+id);
+   select.value=id;
+   select.addEventListener('change',()=>{this.config={...this.config,outage_source_id:select.value};this.dispatchEvent(new CustomEvent('use-outage',{detail:{source_id:select.value},bubbles:true,composed:true}));this.draw();});
+   let message=!outageProtocol(this.ha)?'Для спільних джерел установіть або оновіть інтеграцію РДН.':!profiles.length?'Створіть спільне джерело в редакторі картки відключень: «Зв’язок із РДН».':!id?'Оберіть джерело; його наступні зміни автоматично підхоплюються з HA.':!selected?'Немає даних відключень: профіль не знайдено.':'Спільне джерело: '+selected.attributes.label;
+   if(selected){for(const key of ['today','tomorrow']){const d=selected.attributes[key];if(d&&((d.status!=='ok'&&d.status!=='no_outages')||d.quality&&d.quality!=='confirmed'))message+=' · '+(key==='today'?'сьогодні':'завтра')+': '+(outageLabels[d.reason]||outageLabels[d.quality]||outageLabels[d.status]||'Немає даних відключень');}}
+   root.querySelector('p').textContent=message;
+ }
+}
 const resolveEntity = (config,hass) => {
   if(config?.entity && config.entity!=='auto')return config.entity;
   const found=candidates(hass);return found.length===1 ? found[0] : undefined;
@@ -109,7 +132,7 @@ class SourceControl extends HTMLElement {
 class Editor extends HTMLElement {
  constructor(){ super();this.attachShadow({mode:'open'}); }
  setConfig(config){this._config={...config};this.draw();}
- set hass(hass){this._hass=hass;this.updateSensors();const source=this.shadowRoot.querySelector('rdn-tehnika-source');if(source)source.hass=hass;}
+ set hass(hass){this._hass=hass;this.updateSensors();for(const source of this.shadowRoot.querySelectorAll('rdn-tehnika-source,rdn-tehnika-outages'))source.hass=hass;}
  updateSensors(){
    const list=this.shadowRoot.querySelector('datalist');if(!list)return;
    list.replaceChildren();const automatic=document.createElement('option');automatic.value='auto';automatic.label='Автоматично';list.append(automatic);
@@ -161,6 +184,11 @@ class Editor extends HTMLElement {
        e.stopPropagation();this._config={...this._config,entity:e.detail.entity,demo:false,card_id:this._config.card_id||newId()};
        this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config},bubbles:true,composed:true}));this.draw();
      });fields.append(source);
+     const outages=document.createElement('rdn-tehnika-outages');outages.setConfig(this._config);outages.hass=this._hass;
+     outages.addEventListener('use-outage',e=>{
+       e.stopPropagation();this._config={...this._config,outage_source_id:e.detail.source_id,card_id:this._config.card_id||newId()};
+       this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config},bubbles:true,composed:true}));
+     });fields.append(outages);
    }
  }
 }
@@ -196,13 +224,17 @@ button{-webkit-appearance:none;appearance:none;margin:0;box-sizing:border-box}
 .zero{position:absolute;left:0;right:0;height:1px;background:var(--rdn-muted);pointer-events:none}
 .bars{height:100%;display:grid;position:relative;gap:1px;margin:0 1px}
 .bar{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;padding:0;box-sizing:border-box;line-height:0;-webkit-tap-highlight-color:transparent;position:relative;border:0;box-shadow:none;border-radius:3px;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation}
-.fill{display:block;box-sizing:border-box;position:absolute;left:0;right:0;border-radius:3px 3px 1px 1px;background:var(--rdn-price-color);pointer-events:none}
+.fill{display:block;box-sizing:border-box;position:absolute;left:0;right:0;border-radius:3px 3px 1px 1px;background:var(--rdn-price-color);pointer-events:none;overflow:hidden}
+.outage-overlay{display:block;position:absolute;top:0;bottom:0;pointer-events:none}
+.outage-planned{background:repeating-linear-gradient(135deg,rgba(45,52,49,.75) 0,rgba(45,52,49,.75) 3px,rgba(100,105,102,.72) 3px,rgba(100,105,102,.72) 4px)}
+.outage-possible{background:repeating-linear-gradient(135deg,transparent 0,transparent 3px,rgba(74,78,75,.48) 3px,rgba(74,78,75,.48) 5px)}
+.outage-unknown{background:radial-gradient(circle,rgba(70,73,71,.5) .7px,transparent 1px) 0 0/4px 4px}
 .active .fill{z-index:2;outline:2px solid var(--rdn-text);outline-offset:0;box-shadow:inset 0 0 0 1px var(--rdn-bg),0 0 3px 1px var(--rdn-price-color)}
 .selected:not(.active) .fill{z-index:1;outline:1px dashed var(--rdn-text);outline-offset:-2px}
 .axis{display:flex;justify-content:space-between;margin:4px 0;color:var(--rdn-muted);font-size:10px;font-variant-numeric:tabular-nums}
 .status{padding:8px 0;color:var(--rdn-muted);font-size:12px;line-height:1.4}
 .tomorrow-strip{display:grid;box-sizing:border-box;min-width:0;min-height:0;line-height:0;width:100%;height:18px;margin:5px 0 0;padding:0;gap:1px;border:1px solid var(--rdn-line);border-radius:8px;overflow:hidden;background:var(--rdn-line);cursor:pointer;touch-action:manipulation}
-.tomorrow-strip .cell{height:100%;min-width:0;background:var(--rdn-price-color,var(--rdn-stat));pointer-events:none}
+.tomorrow-strip .cell{position:relative;height:100%;min-width:0;background:var(--rdn-price-color,var(--rdn-stat));pointer-events:none}
 .tomorrow-strip:disabled{cursor:default;opacity:1}
 .tomorrow-strip:disabled .cell{background:#8b8b8b;opacity:.28}
 .day-tomorrow{margin-top:7px;padding-top:6px;border-top:1px solid var(--rdn-line)}
@@ -254,7 +286,8 @@ ${extraStyle}
    const prev=this.state; this.ha=hass;
    this.state=hass.states?.[resolveEntity(this.config,hass)];
    for(const source of this.shadowRoot.querySelectorAll('rdn-tehnika-source'))source.hass=hass;
-   if(this.config?.theme==='auto' || this.state !== prev) this.render();
+   for(const source of this.shadowRoot.querySelectorAll('rdn-tehnika-outages'))source.hass=hass;
+   if(this.config?.theme==='auto' || this.state !== prev || this.config?.outage_source_id) this.render();
  }
  connectedCallback(){ this.render(); this.resizer=new ResizeObserver(()=>this.render()); this.resizer.observe(this); this.timer=setInterval(() => this.render(), 30000); }
  disconnectedCallback(){ clearInterval(this.timer); this.resizer?.disconnect(); }
@@ -290,7 +323,9 @@ ${extraStyle}
    source.addEventListener('use-source',e=>{e.stopPropagation();this.useSource(e.detail.entity);});
    const market=document.createElement('p');market.className='market-source';
    market.innerHTML='Ціни РДН, грн/кВт·год · не тариф постачальника.<br>Джерело: <a href="https://www.oree.com.ua/" target="_blank" rel="noopener noreferrer">АТ «Оператор ринку»</a>';
-   panel.append(form,source,market,note,reset);panel.hidden=false;
+   const outages=document.createElement('rdn-tehnika-outages');outages.setConfig(this.config);outages.hass=this.ha;
+   outages.addEventListener('use-outage',e=>{e.stopPropagation();this.config=normalize({...this.config,outage_source_id:e.detail.source_id});this.render();this.persistQuick();note.textContent='Джерело відключень вибране в цьому браузері. Для всіх пристроїв збережіть його в редакторі картки HA.';});
+   panel.append(form,source,outages,market,note,reset);panel.hidden=false;
    this.$('.settings-toggle').setAttribute('aria-expanded','true');
  }
  persistQuick() {
@@ -338,6 +373,45 @@ ${extraStyle}
    }
    return t+'–'+(timeFmt.format(row.end)==='00:00' ? '24:00' : timeFmt.format(row.end));
  }
+ readOutages(day){
+   if(!this.config.outage_source_id)return {enabled:false,parts:[]};
+   const missing=message=>({enabled:true,parts:[],message:'Немає даних відключень: '+message});
+   if(this.config.demo===true)return missing('демонстраційний режим');
+   if(!outageProtocol(this.ha))return missing('реєстр недоступний або несумісний');
+   const state=outageProfiles(this.ha).find(s=>s.attributes.source_id===this.config.outage_source_id);
+   if(!state)return missing('профіль не знайдено');
+   const model=[state.attributes.today,state.attributes.tomorrow].find(d=>d?.date===day);
+   if(!model)return missing('графік іншої дати');
+   const statuses={emergency:'Аварійні обмеження · плановий графік не підтверджений',not_published:'Графік ще не опубліковано',no_data:'Немає даних відключень',error:'Помилка даних відключень'};
+   if(statuses[model.status])return {enabled:true,parts:[],message:statuses[model.status]+(outageLabels[model.reason]&&outageLabels[model.reason]!==statuses[model.status]?' · '+outageLabels[model.reason]:'')};
+   if(!['ok','no_outages'].includes(model.status)||!['confirmed','partial','forecast','probable_only'].includes(model.quality))return missing('невідома якість графіка');
+   const stamp=value=>typeof value==='string'&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)?Date.parse(value):NaN;
+   if(!Array.isArray(model.intervals)||!Array.isArray(model.unknown_intervals))return missing('некоректний формат');
+   const parts=[...model.intervals.map(r=>({...r,kind:r.kind})),...model.unknown_intervals.map(r=>({...r,kind:'unknown'}))].map(r=>({start:stamp(r.start),end:stamp(r.end),kind:r.kind}));
+   if(parts.some(r=>!Number.isFinite(r.start)||!Number.isFinite(r.end)||r.end<=r.start||!['planned','possible','unknown'].includes(r.kind)))return missing('некоректний інтервал');
+   if(model.status==='no_outages'&&(model.quality!=='confirmed'||parts.length))return missing('суперечливий порожній графік');
+   const quality={partial:'Частковий графік',forecast:'Прогноз',probable_only:'Лише ймовірні відключення',confirmed:'Плановий графік'};
+   return {enabled:true,parts,message:model.status==='no_outages'?'Відключень не заплановано':quality[model.quality]};
+ }
+ outageSegments(row,data){
+   const parts=data.parts.filter(r=>r.start<row.end&&r.end>row.start);
+   const edges=[...new Set([row.start,row.end,...parts.flatMap(r=>[Math.max(row.start,r.start),Math.min(row.end,r.end)])])].sort((a,b)=>a-b);
+   const result=[];
+   for(let i=0;i<edges.length-1;i++){
+     const start=edges[i],end=edges[i+1],kinds=parts.filter(r=>r.start<=start&&r.end>=end).map(r=>r.kind);
+     const kind=['planned','possible','unknown'].find(k=>kinds.includes(k));if(kind)result.push({start,end,kind});
+   }return result;
+ }
+ addOutages(node,row,data){
+   const labels={planned:'Планове відключення',possible:'Можливе відключення',unknown:'Немає даних відключень'};
+   const segments=this.outageSegments(row,data);
+   for(const part of segments){
+     const span=document.createElement('span');span.className='outage-overlay outage-'+part.kind;
+     span.style.left=(100*(part.start-row.start)/(row.end-row.start))+'%';span.style.width=(100*(part.end-part.start)/(row.end-row.start))+'%';
+     span.setAttribute('aria-hidden','true');node.append(span);
+   }
+   return segments.map(s=>labels[s.kind]+' '+timeFmt.format(s.start)+'–'+(timeFmt.format(s.end)==='00:00'?'24:00':timeFmt.format(s.end))).join('; ');
+ }
  renderDay(panel,data,now,index){
    const {rows,msg}=data;
    const summary=this.ranges[index];
@@ -366,7 +440,8 @@ ${extraStyle}
    const low=Math.min(0,min),high=Math.max(0,max),range=high-low||1;
    panel.querySelector('.zero').style.bottom=(100*(0-low)/range)+'%';
    bars.style.gridTemplateColumns='repeat('+rows.length+',minmax(0,1fr))';
-   const key=JSON.stringify([rows,active,this.selections[index]]);
+   const outages=this.readOutages(dayKey(rows[0].start));
+   const key=JSON.stringify([rows,active,this.selections[index],outages]);
    if(key!==panel._key){
      panel._key=key;bars.replaceChildren();
      rows.forEach((r,i)=>{
@@ -374,10 +449,12 @@ ${extraStyle}
        b.className='bar'+(i===active?' active':'')+(r.start===this.selections[index]?' selected':'');
        b.dataset.priceBand=String(priceBand(r.price));b.style.setProperty('--rdn-price-color',priceColor(r.price));
        b.title=this.interval(r,rows)+': '+p(r.price)+' грн/кВт·год';
-       b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(r.start===this.selections[index]));
+       b.setAttribute('aria-pressed',String(r.start===this.selections[index]));
        if(i===active)b.setAttribute('aria-current','time');
        const fill=document.createElement('span');fill.className='fill';
        fill.style.bottom=(100*(Math.min(0,r.price)-low)/range)+'%';fill.style.height=(100*Math.abs(r.price)/range)+'%';fill.style.minHeight='2px';
+       const info=this.addOutages(fill,r,outages);if(outages.enabled)b.title+=' · '+(info||outages.message);
+       b.setAttribute('aria-label',b.title);
        b.append(fill);bars.append(b);
        b.addEventListener('click',()=>{this.selections[index]=r.start;this.render();bars.children[i]?.focus({preventScroll:true});});
      });
@@ -410,12 +487,14 @@ ${extraStyle}
    this.$('#tomorrow-graph').hidden=!this.tomorrowExpanded;
    const count=tomorrow.rows?.length||this.expectedHours(now,1);
    strip.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';
-   const key=JSON.stringify(tomorrow.rows?.map(r=>r.price)||[count,day]);
+   const stripOutages=this.readOutages(tomorrow.rows?dayKey(tomorrow.rows[0].start):'');
+   if(stripOutages.enabled)strip.title+=' · '+stripOutages.message;
+   const key=JSON.stringify([tomorrow.rows?.map(r=>r.price)||[count,day],stripOutages]);
    if(strip._key!==key){
      strip._key=key;strip.replaceChildren();
      for(let i=0;i<count;i++){
        const cell=document.createElement('span');cell.className='cell';cell.setAttribute('aria-hidden','true');
-       if(tomorrow.rows)cell.style.setProperty('--rdn-price-color',priceColor(tomorrow.rows[i].price));
+       if(tomorrow.rows){cell.style.setProperty('--rdn-price-color',priceColor(tomorrow.rows[i].price));this.addOutages(cell,tomorrow.rows[i],stripOutages);}
        strip.append(cell);
      }
    }
@@ -430,6 +509,7 @@ ${extraStyle}
 
 }
 customElements.define('rdn-tehnika-source',SourceControl);
+customElements.define('rdn-tehnika-outages',OutageControl);
 customElements.define(tag+'-editor',Editor);
 customElements.define(tag,Card);
 window.customCards=window.customCards||[];

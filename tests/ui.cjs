@@ -88,6 +88,25 @@ const http=require('node:http');
   }
   widths.push(width);
  }
+ // Render a real HA-shaped shared profile and measure outage geometry in-browser.
+ const overlay=await card.evaluate(c=>{
+  const dates=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}),date=dates.format(new Date());
+  const h=3600000,mid=Date.parse(date+'T12:00:00Z'),starts=[];
+  for(let ms=mid-18*h;ms<mid+18*h;ms+=h)if(dates.format(ms)===date)starts.push(ms);
+  const start=starts[0],iso=ms=>new Date(ms).toISOString().replace('.000Z','Z');
+  const prices={date,status:'ok',prices:starts.map((ms,i)=>({start:iso(ms),end:iso(ms+h),price:5+i%10}))};
+  const model={date,status:'ok',quality:'confirmed',intervals:[{start:iso(start+14.5*h),end:iso(start+15*h),kind:'planned'}],unknown_intervals:[]};
+  const profile={state:'configured',attributes:{integration:'rdn_tehnika',source_kind:'tehnika_outage_source',schema_version:1,source_id:'ui-source',label:'Елеватор',revision:1,today:model}};
+  const states={'sensor.price':{state:'10',attributes:{integration:'rdn_tehnika',today:prices}},'sensor.profile':profile,'sensor.registry':{state:'ready',attributes:{integration:'rdn_tehnika',source_kind:'tehnika_outage_registry',protocol_versions:[1]}}};
+  c.setConfig({entity:'sensor.price',outage_source_id:'ui-source',theme:'light'});c.hass={states};
+  const root=c.shadowRoot,b=root.querySelectorAll('.day-today .bar')[14],fill=b.querySelector('.fill'),part=fill.querySelector('.outage-planned');
+  const a=fill.getBoundingClientRect(),p=part.getBoundingClientRect();
+  const result={leftRatio:(p.left-a.left)/a.width,widthRatio:p.width/a.width,height:p.height,fillHeight:a.height,price:b.dataset.priceBand};
+  profile.attributes.today={...model,intervals:[]};profile.attributes.revision=2;c.hass={states};result.updated=root.querySelectorAll('.day-today .outage-planned').length===0;
+  profile.attributes.today=model;c.hass={states};return result;
+ });
+ assert.ok(Math.abs(overlay.leftRatio-.5)<.01);assert.ok(Math.abs(overlay.widthRatio-.5)<.01);assert.equal(overlay.height,overlay.fillHeight);assert.equal(overlay.updated,true);
+ if(process.env.SCREENSHOT)await page.screenshot({path:process.env.SCREENSHOT,fullPage:true});
  if(process.env.BASELINE_SCRIPT){
   const prev=await browser.newPage({viewport:{width:390,height:844}});
   await prev.route('**/rdn-tehnika-card.js',route=>route.fulfill({contentType:'application/javascript',body:fs.readFileSync(process.env.BASELINE_SCRIPT,'utf8')}));await prev.goto(url);
@@ -106,6 +125,6 @@ const http=require('node:http');
   return {gap:b[1].getBoundingClientRect().left-rect.right,margin:css.margin,appearance:css.getPropertyValue('-webkit-appearance'),height:rect.height,chart:r.querySelector('.day-today .chart').getBoundingClientRect().height};
  });
  assert.equal(nativeMarginsAfter.margin,'0px');assert.equal(nativeMarginsAfter.appearance,'none');assert.ok(Math.abs(nativeMarginsAfter.gap-1)<.1);assert.equal(nativeMarginsAfter.height,nativeMarginsAfter.chart);
- assert.deepEqual(errors,[]);console.log(JSON.stringify({nativeMarginsAfter,browser:await browser.version(),...result,geometry,unavailable,widths,touchAndKeyboard:true,errors},null,2));
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({nativeMarginsAfter,overlay,browser:await browser.version(),...result,geometry,unavailable,widths,touchAndKeyboard:true,errors},null,2));
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exit(1)});

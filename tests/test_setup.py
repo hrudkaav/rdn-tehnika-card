@@ -72,7 +72,7 @@ async def test_confirm_creates_one_sensor_reuses_fetch_and_unloads_reloads(ha):
         assert await ha.config_entries.async_setup(entry.entry_id)
         await ha.async_block_till_done()
         assert ha.states.get('sensor.rdn_prices') is not None
-        assert len([s for s in ha.states.async_all('sensor') if s.attributes.get('integration')=='rdn_tehnika'])==1
+        assert len([s for s in ha.states.async_all('sensor') if s.attributes.get('integration')=='rdn_tehnika' and not s.attributes.get('source_kind')])==1
         resources=ha.data[LOVELACE_DATA].resources.async_items()
         assert len([r for r in resources if r['url'].startswith('/rdn_tehnika/')])==1
 

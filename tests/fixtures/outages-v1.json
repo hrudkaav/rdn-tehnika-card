@@ -1,0 +1,711 @@
+[
+  {
+    "name": "alerts-empty",
+    "profile": {
+      "adapter": "alerts_energy_outages",
+      "entities": {
+        "today": "sensor.a"
+      }
+    },
+    "states": {
+      "sensor.a": {
+        "state": "normal",
+        "attributes": {
+          "date": "2026-12-12",
+          "schedule_status": "published",
+          "planned_periods": [],
+          "possible_periods": []
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "no_outages",
+      "quality": "confirmed",
+      "intervals": [],
+      "unknown_intervals": []
+    }
+  },
+  {
+    "name": "alerts-half-hour",
+    "profile": {
+      "adapter": "alerts_energy_outages",
+      "entities": {
+        "today": "sensor.a"
+      }
+    },
+    "states": {
+      "sensor.a": {
+        "state": "normal",
+        "attributes": {
+          "date": "2026-12-12",
+          "schedule_status": "published",
+          "planned_periods": [
+            {
+              "start": "14:30",
+              "end": "16:00"
+            }
+          ],
+          "possible_periods": [
+            {
+              "start": "15:00",
+              "end": "17:00"
+            }
+          ]
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "ok",
+      "quality": "confirmed",
+      "intervals": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00",
+          "kind": "planned"
+        },
+        {
+          "start": "2026-12-12T16:00:00+02:00",
+          "end": "2026-12-12T17:00:00+02:00",
+          "kind": "possible"
+        }
+      ]
+    }
+  },
+  {
+    "name": "alerts-missing-arrays",
+    "profile": {
+      "adapter": "alerts_energy_outages",
+      "entities": {
+        "today": "sensor.a"
+      }
+    },
+    "states": {
+      "sensor.a": {
+        "state": "normal",
+        "attributes": {
+          "date": "2026-12-12",
+          "schedule_status": "published"
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "error"
+    }
+  },
+  {
+    "name": "alerts-unpublished",
+    "profile": {
+      "adapter": "alerts_energy_outages",
+      "entities": {
+        "today": "sensor.a"
+      }
+    },
+    "states": {
+      "sensor.a": {
+        "state": "normal",
+        "attributes": {
+          "date": "2026-12-12",
+          "schedule_status": "unpublished"
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "not_published"
+    }
+  },
+  {
+    "name": "svitlo-empty",
+    "profile": {
+      "adapter": "svitlo_live",
+      "entities": {
+        "electricity": "sensor.s"
+      }
+    },
+    "states": {
+      "sensor.s": {
+        "state": "normal",
+        "attributes": {
+          "updated": "2026-12-12T08:30:00+00:00",
+          "today_48half": [
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on"
+          ]
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "no_outages",
+      "quality": "confirmed",
+      "intervals": [],
+      "unknown_intervals": []
+    }
+  },
+  {
+    "name": "svitlo-partial",
+    "profile": {
+      "adapter": "svitlo_live",
+      "entities": {
+        "electricity": "sensor.s"
+      }
+    },
+    "states": {
+      "sensor.s": {
+        "state": "normal",
+        "attributes": {
+          "updated": "2026-12-12T08:30:00+00:00",
+          "today_48half": [
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on",
+            "on"
+          ]
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "ok",
+      "quality": "partial",
+      "intervals": [
+        {
+          "start": "2026-12-12T18:00:00+02:00",
+          "end": "2026-12-12T20:30:00+02:00",
+          "kind": "planned"
+        }
+      ],
+      "unknown_intervals": [
+        {
+          "start": "2026-12-12T00:00:00+02:00",
+          "end": "2026-12-12T06:00:00+02:00",
+          "reason": "source_unknown"
+        }
+      ]
+    }
+  },
+  {
+    "name": "svitlo-unknown",
+    "profile": {
+      "adapter": "svitlo_live",
+      "entities": {
+        "electricity": "sensor.s"
+      }
+    },
+    "states": {
+      "sensor.s": {
+        "state": "normal",
+        "attributes": {
+          "updated": "2026-12-12T08:30:00+00:00",
+          "today_48half": [
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "no_data"
+    }
+  },
+  {
+    "name": "svitlo-invalid",
+    "profile": {
+      "adapter": "svitlo_live",
+      "entities": {
+        "electricity": "sensor.s"
+      }
+    },
+    "states": {
+      "sensor.s": {
+        "state": "normal",
+        "attributes": {
+          "updated": "2026-12-12T08:30:00+00:00",
+          "today_48half": [
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off",
+            "off"
+          ]
+        }
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "no_data"
+    }
+  },
+  {
+    "name": "yasno-empty",
+    "profile": {
+      "adapter": "yasno_outages",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "probable_calendar": "calendar.q",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "no_outages",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "no_outages",
+      "quality": "confirmed",
+      "intervals": [],
+      "unknown_intervals": []
+    },
+    "events": {}
+  },
+  {
+    "name": "yasno-planned",
+    "profile": {
+      "adapter": "yasno_outages",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "probable_calendar": "calendar.q",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "schedule_applies",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "ok",
+      "quality": "confirmed",
+      "intervals": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00",
+          "kind": "planned"
+        }
+      ]
+    },
+    "events": {
+      "calendar.p": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00"
+        }
+      ],
+      "calendar.q": []
+    }
+  },
+  {
+    "name": "yasno-probable",
+    "profile": {
+      "adapter": "yasno_outages",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "probable_calendar": "calendar.q",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "waiting_for_schedule",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "ok",
+      "quality": "probable_only",
+      "intervals": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00",
+          "kind": "possible"
+        }
+      ]
+    },
+    "events": {
+      "calendar.p": [],
+      "calendar.q": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00"
+        }
+      ]
+    }
+  },
+  {
+    "name": "yasno-emergency",
+    "profile": {
+      "adapter": "yasno_outages",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "probable_calendar": "calendar.q",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "emergency_shutdowns",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "emergency",
+      "intervals": [],
+      "reference_intervals": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00",
+          "kind": "planned"
+        }
+      ]
+    },
+    "events": {
+      "calendar.p": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dtek-current",
+    "profile": {
+      "adapter": "dtek_monitor",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "current",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "ok",
+      "quality": "confirmed",
+      "intervals": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00",
+          "kind": "planned"
+        }
+      ]
+    },
+    "events": {
+      "calendar.p": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dtek-partial",
+    "profile": {
+      "adapter": "dtek_monitor",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "partial",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "ok",
+      "quality": "partial",
+      "intervals": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00",
+          "kind": "planned"
+        }
+      ]
+    },
+    "events": {
+      "calendar.p": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dtek-forecast",
+    "profile": {
+      "adapter": "dtek_monitor",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "forecast",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "ok",
+      "quality": "forecast",
+      "intervals": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00",
+          "kind": "planned"
+        }
+      ]
+    },
+    "events": {
+      "calendar.p": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dtek-empty",
+    "profile": {
+      "adapter": "dtek_monitor",
+      "entities": {
+        "planned_calendar": "calendar.p",
+        "status_today": "sensor.t"
+      }
+    },
+    "states": {
+      "sensor.t": {
+        "state": "empty",
+        "attributes": {}
+      }
+    },
+    "date": "2026-12-12",
+    "now": "2026-12-12T12:00:00+02:00",
+    "expected": {
+      "status": "no_data"
+    },
+    "events": {
+      "calendar.p": [
+        {
+          "start": "2026-12-12T14:30:00+02:00",
+          "end": "2026-12-12T16:00:00+02:00"
+        }
+      ]
+    }
+  }
+]

@@ -1,9 +1,9 @@
 {
   "name": "rdn-tehnika-card",
-  "version": "0.8.0-alpha.1",
+  "version": "0.9.0-alpha.1",
   "private": true,
   "scripts": {
-    "test": "node --check rdn-tehnika-card.js && node --test tests/test_card.cjs tests/test_editor.cjs tests/test_compact.cjs"
+    "test": "node --check rdn-tehnika-card.js && node --test tests/test_card.cjs tests/test_editor.cjs tests/test_compact.cjs tests/test_outages.cjs"
   },
   "devDependencies": {
     "jsdom": "31.0.1"

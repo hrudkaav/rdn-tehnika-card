@@ -1,0 +1,63 @@
+upsert_outage_source:
+  name: Зберегти спільне джерело відключень
+  description: Створює або змінює профіль для пов’язаних карток. Потрібні права адміністратора. Ревізія 0 створює новий профіль.
+  fields:
+    source_id:
+      required: true
+      selector:
+        text:
+    expected_revision:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          mode: box
+    schema_version:
+      required: true
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 1
+    label:
+      required: true
+      selector:
+        text:
+    adapter:
+      required: true
+      selector:
+        select:
+          options:
+            - alerts_energy_outages
+            - svitlo_live
+            - yasno_outages
+            - dtek_monitor
+    timezone:
+      required: true
+      default: Europe/Kyiv
+      selector:
+        text:
+    anchor_entity:
+      required: true
+      selector:
+        entity:
+    entities:
+      required: true
+      selector:
+        object:
+delete_outage_source:
+  name: Видалити спільне джерело відключень
+  description: Видаляє лише профіль, зберігаючи вихідні інтеграції та їхні сутності. Потрібні права адміністратора.
+  fields:
+    source_id:
+      required: true
+      selector:
+        text:
+    expected_revision:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 2147483647
+          mode: box

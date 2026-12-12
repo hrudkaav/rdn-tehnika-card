@@ -19,5 +19,16 @@
       "already_configured_yaml": "An RDN sensor is already configured through YAML. Select it in your card; no additional sensor is needed.",
       "already_in_progress": "Setup is already in progress."
     }
+  },
+  "exceptions": {
+    "invalid": {
+      "message": "Некоректне джерело відключень: {detail}"
+    },
+    "conflict": {
+      "message": "Джерело вже змінено. Оновіть його налаштування: {detail}"
+    },
+    "forbidden": {
+      "message": "Для цієї дії потрібні права адміністратора."
+    }
   }
 }
