@@ -1,0 +1,24 @@
+{
+  "version": "0.10.0-alpha.1",
+  "homeassistant": "2026.12.0",
+  "python": "3.14.11",
+  "python_tests": {
+    "collected": 96,
+    "passed": 96,
+    "unittest_subtests_passed": 50,
+    "failures": 0,
+    "errors": 0,
+    "time_seconds": 13.072
+  },
+  "new_statistics_tests": 26,
+  "javascript": {
+    "command": "npm test",
+    "tests": 35,
+    "passed": 35,
+    "failed": 0
+  },
+  "database": "real HA Recorder with file-backed SQLite",
+  "websocket": "real Recorder handler with a mocked connection, actual database rows",
+  "upstream_for_ha_tests": "mocked",
+  "browser_rerun_for_this_version": false
+}

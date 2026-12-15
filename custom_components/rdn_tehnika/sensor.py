@@ -13,6 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import PriceFeed
 from .const import DOMAIN, SENSOR_UNIQUE_ID
+from .statistics import async_get_price_statistics
 
 SCAN_INTERVAL = timedelta(minutes=1)
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend({
@@ -43,8 +44,10 @@ def _add_outage_entities(hass, async_add_entities):
     registry = hass.data[DOMAIN]["outages"]
     if registry.active:
         return
-    async_add_entities([OutageRegistrySensor(registry), *[OutageProfileSensor(registry, sid) for sid in registry.profiles]])
+    # An eager platform may publish entities inside async_add_entities. Set the
+    # registry ready first; its non-polling sensor must never be stuck at startup.
     registry.async_attach(async_add_entities, OutageProfileSensor)
+    async_add_entities([OutageRegistrySensor(registry), *[OutageProfileSensor(registry, sid) for sid in registry.profiles]])
 
 
 class OutageRegistrySensor(SensorEntity):
@@ -59,12 +62,24 @@ class OutageRegistrySensor(SensorEntity):
         self.registry = registry
 
     @property
+    def available(self):
+        return self.registry.active
+
+    @property
     def native_value(self):
-        return "ready" if self.registry.active else "unavailable"
+        return "ready"
 
     @property
     def extra_state_attributes(self):
         return {"integration": DOMAIN, "source_kind": "tehnika_outage_registry", "protocol_versions": [1]}
+
+    async def async_added_to_hass(self):
+        self.registry.listeners.add(self._changed)
+        self.async_on_remove(lambda: self.registry.listeners.discard(self._changed))
+
+    @callback
+    def _changed(self):
+        self.async_write_ha_state()
 
 
 class OutageProfileSensor(SensorEntity):
@@ -79,6 +94,10 @@ class OutageProfileSensor(SensorEntity):
         self.source_id = source_id
         self._attr_unique_id = "rdn_tehnika_outage_" + source_id
         self._attr_name = "rdn_outage_" + source_id.replace("-", "")[:12]
+
+    @property
+    def available(self):
+        return self.registry.active and self.source_id in self.registry.profiles
 
     @property
     def native_value(self):
@@ -115,6 +134,17 @@ class RdnPricesSensor(SensorEntity):
     def __init__(self, feed: PriceFeed, name: str) -> None:
         self._feed = feed
         self._attr_name = name
+        self._statistics = None
+
+    async def async_added_to_hass(self):
+        self._statistics = async_get_price_statistics(self.hass, async_get_clientsession(self.hass))
+        self._statistics.async_attach(self)
+        self._statistics.async_update_day(self._feed.attributes(datetime.now(timezone.utc))["today"])
+
+    async def async_will_remove_from_hass(self):
+        if self._statistics is not None:
+            await self._statistics.async_release(self)
+            self._statistics = None
 
     @property
     def native_value(self):
@@ -125,4 +155,7 @@ class RdnPricesSensor(SensorEntity):
         return self._feed.attributes(datetime.now(timezone.utc))
 
     async def async_update(self) -> None:
-        await self._feed.refresh(datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        await self._feed.refresh(now)
+        if self._statistics is not None:
+            self._statistics.async_update_day(self._feed.attributes(now)["today"])

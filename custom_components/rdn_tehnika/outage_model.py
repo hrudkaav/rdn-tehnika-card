@@ -234,6 +234,11 @@ def _svitlo(profile, states, day, now):
     if index not in (0, 1):
         return day_model(day, reason="stale")
     grid = a.get("tomorrow_48half" if index else "today_48half")
+    # Svitlo.live omits tomorrow or supplies [] until it is published. This is
+    # a normal independent day status, not a corrupt 48-cell schedule.
+    if grid is None or isinstance(grid, list) and not grid:
+        return day_model(day, "not_published" if index else "no_data",
+                         "unpublished" if index else "source_unknown", source_updated=source_time)
     if not isinstance(grid, list) or len(grid) != 48 or any(v not in {"on", "off", "unknown"} for v in grid):
         return day_model(day, reason="invalid")
     low, high = bounds(day)

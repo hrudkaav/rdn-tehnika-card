@@ -103,9 +103,17 @@ const http=require('node:http');
   const a=fill.getBoundingClientRect(),p=part.getBoundingClientRect();
   const result={leftRatio:(p.left-a.left)/a.width,widthRatio:p.width/a.width,height:p.height,fillHeight:a.height,price:b.dataset.priceBand};
   profile.attributes.today={...model,intervals:[]};profile.attributes.revision=2;c.hass={states};result.updated=root.querySelectorAll('.day-today .outage-planned').length===0;
-  profile.attributes.today=model;c.hass={states};return result;
+  profile.attributes.today=model;
+  profile.attributes.tomorrow={date:dates.format(start+starts.length*h),status:'not_published',quality:null,reason:'unpublished',intervals:[],unknown_intervals:[]};
+  states['sensor.registry'].state='unavailable';c.hass={states};result.registryUnavailableRenders=root.querySelectorAll('.day-today .outage-planned').length===1;
+  delete states['sensor.registry'];c.hass={states};result.registryAbsentRenders=root.querySelectorAll('.day-today .outage-planned').length===1;
+  c.toggleSettings();result.sourceMessage=root.querySelector('rdn-tehnika-outages').shadowRoot.querySelector('p').textContent;c.toggleSettings();
+  profile.attributes.restored=true;c.hass={states};result.restoredRejected=root.querySelectorAll('.day-today .outage-planned').length===0;
+  delete profile.attributes.restored;c.hass={states};return result;
  });
  assert.ok(Math.abs(overlay.leftRatio-.5)<.01);assert.ok(Math.abs(overlay.widthRatio-.5)<.01);assert.equal(overlay.height,overlay.fillHeight);assert.equal(overlay.updated,true);
+ for(const key of ['registryUnavailableRenders','registryAbsentRenders','restoredRejected'])assert.equal(overlay[key],true,key);
+ assert.match(overlay.sourceMessage,/Спільне джерело: Елеватор/);assert.match(overlay.sourceMessage,/завтра: Графік ще не опубліковано/);assert.doesNotMatch(overlay.sourceMessage,/установіть або оновіть/);
  if(process.env.SCREENSHOT)await page.screenshot({path:process.env.SCREENSHOT,fullPage:true});
  if(process.env.BASELINE_SCRIPT){
   const prev=await browser.newPage({viewport:{width:390,height:844}});

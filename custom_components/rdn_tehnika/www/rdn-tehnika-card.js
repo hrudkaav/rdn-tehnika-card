@@ -1,6 +1,6 @@
 (() => {
 const tag = 'rdn-tehnika-card';
-const VERSION = '0.9.0-alpha.1';
+const VERSION = '0.10.0-alpha.1';
 const defaults = {theme:'auto', layout:'expanded', show_stats:true, show_hours:true};
 const quickKeys = ['theme','layout','chart_height','show_stats','show_hours','demo','entity','outage_source_id'];
 const appearanceKeys = ['theme','layout','chart_height','show_stats','show_hours'];
@@ -54,8 +54,8 @@ const managePath = '/config/integrations/integration/rdn_tehnika';
 const helpURL = 'https://github.com/hrudkaav/rdn-tehnika-card#встановлення';
 const candidates = hass => Object.entries(hass?.states||{}).filter(([id,s])=>id.startsWith('sensor.') &&
   ((s.attributes?.integration==='rdn_tehnika' && !s.attributes?.source_kind) || (s.attributes?.trade_zone==='10Y1001C--000182' && s.attributes?.source==='АТ «Оператор ринку»'))).map(([id])=>id).sort();
-const outageProfiles = hass => Object.values(hass?.states||{}).filter(s=>s.state!=='unavailable' && s.attributes?.integration==='rdn_tehnika' && s.attributes?.source_kind==='tehnika_outage_source' && s.attributes?.schema_version===1);
-const outageProtocol = hass => Object.values(hass?.states||{}).some(s=>s.state==='ready' && s.attributes?.integration==='rdn_tehnika' && s.attributes?.source_kind==='tehnika_outage_registry' && s.attributes?.protocol_versions?.includes(1));
+const outageProfiles = hass => Object.values(hass?.states||{}).filter(s=>s.state==='configured' && s.attributes?.restored!==true && s.attributes?.integration==='rdn_tehnika' && s.attributes?.source_kind==='tehnika_outage_source' && s.attributes?.schema_version===1);
+const outageProtocol = hass => Object.values(hass?.states||{}).some(s=>s.state==='ready' && s.attributes?.restored!==true && s.attributes?.integration==='rdn_tehnika' && s.attributes?.source_kind==='tehnika_outage_registry' && Array.isArray(s.attributes?.protocol_versions) && s.attributes.protocol_versions.includes(1));
 const outageLabels={ok:'Графік доступний',no_outages:'Відключень не заплановано',not_published:'Графік ще не опубліковано',unpublished:'Графік ще не опубліковано',waiting_for_schedule:'Очікуємо графік',emergency:'Аварійні обмеження',no_data:'Немає даних відключень',error:'Помилка даних відключень',loading:'Завантаження графіка',unavailable:'Джерело тимчасово недоступне',stale:'Графік іншої дати',invalid:'Некоректний графік',missing_entity:'Сутність графіка не знайдена',calendar_read:'Не вдалося прочитати календар',missing_status:'Статус графіка невідомий',empty:'Джерело не підтвердило графік',dst_unverified_grid:'Не визначено графік для дня переведення годинника',unverifiable_date:'Не вдалося підтвердити дату графіка',operator_notice:'Аварійні обмеження в оператора',address_emergency:'Аварійні обмеження для об’єкта',partial:'Частковий графік',forecast:'Прогноз',probable_only:'Лише ймовірні відключення'};
 class OutageControl extends HTMLElement {
  constructor(){super();this.attachShadow({mode:'open'});}
@@ -72,7 +72,7 @@ class OutageControl extends HTMLElement {
    if(id&&!selected)add(id,'Джерело недоступне · '+id);
    select.value=id;
    select.addEventListener('change',()=>{this.config={...this.config,outage_source_id:select.value};this.dispatchEvent(new CustomEvent('use-outage',{detail:{source_id:select.value},bubbles:true,composed:true}));this.draw();});
-   let message=!outageProtocol(this.ha)?'Для спільних джерел установіть або оновіть інтеграцію РДН.':!profiles.length?'Створіть спільне джерело в редакторі картки відключень: «Зв’язок із РДН».':!id?'Оберіть джерело; його наступні зміни автоматично підхоплюються з HA.':!selected?'Немає даних відключень: профіль не знайдено.':'Спільне джерело: '+selected.attributes.label;
+   let message=selected?'Спільне джерело: '+selected.attributes.label:id?'Немає даних відключень: профіль не знайдено або тимчасово недоступний.':profiles.length?'Оберіть джерело; його наступні зміни автоматично підхоплюються з HA.':!outageProtocol(this.ha)?'Для спільних джерел установіть або оновіть інтеграцію РДН.':'Створіть спільне джерело в редакторі картки відключень: «Зв’язок із РДН».';
    if(selected){for(const key of ['today','tomorrow']){const d=selected.attributes[key];if(d&&((d.status!=='ok'&&d.status!=='no_outages')||d.quality&&d.quality!=='confirmed'))message+=' · '+(key==='today'?'сьогодні':'завтра')+': '+(outageLabels[d.reason]||outageLabels[d.quality]||outageLabels[d.status]||'Немає даних відключень');}}
    root.querySelector('p').textContent=message;
  }
@@ -377,7 +377,8 @@ ${extraStyle}
    if(!this.config.outage_source_id)return {enabled:false,parts:[]};
    const missing=message=>({enabled:true,parts:[],message:'Немає даних відключень: '+message});
    if(this.config.demo===true)return missing('демонстраційний режим');
-   if(!outageProtocol(this.ha))return missing('реєстр недоступний або несумісний');
+   // A live v1 profile carries its own read contract. The capability registry
+   // controls source management; its absence must not hide valid daily data.
    const state=outageProfiles(this.ha).find(s=>s.attributes.source_id===this.config.outage_source_id);
    if(!state)return missing('профіль не знайдено');
    const model=[state.attributes.today,state.attributes.tomorrow].find(d=>d?.date===day);
@@ -387,8 +388,9 @@ ${extraStyle}
    if(!['ok','no_outages'].includes(model.status)||!['confirmed','partial','forecast','probable_only'].includes(model.quality))return missing('невідома якість графіка');
    const stamp=value=>typeof value==='string'&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)?Date.parse(value):NaN;
    if(!Array.isArray(model.intervals)||!Array.isArray(model.unknown_intervals))return missing('некоректний формат');
+   if([...model.intervals,...model.unknown_intervals].some(r=>!r||typeof r!=='object'||Array.isArray(r)))return missing('некоректний інтервал');
    const parts=[...model.intervals.map(r=>({...r,kind:r.kind})),...model.unknown_intervals.map(r=>({...r,kind:'unknown'}))].map(r=>({start:stamp(r.start),end:stamp(r.end),kind:r.kind}));
-   if(parts.some(r=>!Number.isFinite(r.start)||!Number.isFinite(r.end)||r.end<=r.start||!['planned','possible','unknown'].includes(r.kind)))return missing('некоректний інтервал');
+   if(parts.some(r=>!Number.isFinite(r.start)||!Number.isFinite(r.end)||r.end<=r.start||!['planned','possible','unknown'].includes(r.kind)||dayKey(r.start)!==day||dayKey(r.end-1)!==day))return missing('некоректний інтервал');
    if(model.status==='no_outages'&&(model.quality!=='confirmed'||parts.length))return missing('суперечливий порожній графік');
    const quality={partial:'Частковий графік',forecast:'Прогноз',probable_only:'Лише ймовірні відключення',confirmed:'Плановий графік'};
    return {enabled:true,parts,message:model.status==='no_outages'?'Відключень не заплановано':quality[model.quality]};

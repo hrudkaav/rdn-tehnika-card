@@ -83,3 +83,32 @@ def test_emergency_saved_periods_are_reference_only_and_bad_offset_is_rejected()
     p=profile("dtek_monitor",planned_calendar="c",status_today="s")
     result=normalize_day(p,{"s":state("current")},day,now,{"c":[{"start":"2026-12-12T14:00:00","end":"2026-12-12T15:00:00"}]})
     assert result["status"]=="error" and result["reason"]=="naive_time"
+
+
+@pytest.mark.parametrize("tomorrow", [None, [], "omitted"])
+def test_svitlo_unpublished_tomorrow_does_not_invalidate_today(tomorrow):
+    day=date(2026,12,15);now=datetime.fromisoformat("2026-12-15T12:45:00+00:00")
+    attributes={"updated":now.isoformat(),"today_48half":["off"]*48}
+    if tomorrow != "omitted":attributes["tomorrow_48half"]=tomorrow
+    states={"s":state("Grid OFF",**attributes)};p=profile("svitlo_live",electricity="s")
+    today_result=normalize_day(p,states,day,now)
+    next_result=normalize_day(p,states,day+timedelta(days=1),now)
+    assert today_result["status"]=="ok" and today_result["intervals"]
+    assert next_result["status"]=="not_published" and next_result["reason"]=="unpublished"
+    assert next_result["intervals"]==[] and next_result["unknown_intervals"]==[]
+
+
+@pytest.mark.parametrize("grid", [["off"]*47,["off"]*49,"",["invalid"]*48])
+def test_svitlo_malformed_nonempty_tomorrow_stays_invalid(grid):
+    day=date(2026,12,15);now=datetime.fromisoformat("2026-12-15T12:45:00+00:00")
+    states={"s":state("Grid ON",updated=now.isoformat(),today_48half=["on"]*48,tomorrow_48half=grid)}
+    result=normalize_day(profile("svitlo_live",electricity="s"),states,day+timedelta(days=1),now)
+    assert result["status"]=="no_data" and result["reason"]=="invalid"
+
+
+def test_svitlo_empty_today_is_unknown_not_a_confirmed_clear_day():
+    day=date(2026,12,15);now=datetime.fromisoformat("2026-12-15T12:45:00+00:00")
+    result=normalize_day(profile("svitlo_live",electricity="s"),
+                         {"s":state("No data",updated=now.isoformat(),today_48half=[])},day,now)
+    assert result["status"]=="no_data" and result["quality"] is None
+    assert result["reason"]=="source_unknown"

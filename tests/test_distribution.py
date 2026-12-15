@@ -11,7 +11,7 @@ def test_hacs_package_contains_runtime_files_and_identical_card():
     assert hacs['content_in_root'] is False
     assert manifest['domain']==package.name
     assert manifest['config_flow'] is True
-    for name in ['__init__.py','api.py','sensor.py','config_flow.py','frontend.py','const.py','strings.json','translations/uk.json','translations/en.json','outages.py','outage_model.py','services.py','services.yaml']:
+    for name in ['__init__.py','api.py','sensor.py','statistics.py','config_flow.py','frontend.py','const.py','strings.json','translations/uk.json','translations/en.json','outages.py','outage_model.py','services.py','services.yaml']:
         assert (package/name).is_file(),name
     assert (package/'www'/'rdn-tehnika-card.js').read_bytes()==(ROOT/hacs['filename']).read_bytes()
     version=manifest['version']

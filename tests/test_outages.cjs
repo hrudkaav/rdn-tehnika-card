@@ -55,3 +55,38 @@ test('HA editor saves source UUID without calling services or creating a profile
  const control=editor.shadowRoot.querySelector('rdn-tehnika-outages'),select=control.shadowRoot.querySelector('select');select.value='source-a';select.dispatchEvent(new w.Event('change',{bubbles:true}));
  assert.equal(config.outage_source_id,'source-a');assert.ok(config.card_id);assert.equal(writes,0);dom.window.close();
 });
+test('live v1 profile renders with absent or unavailable capability registry and failed tomorrow',()=>{
+ for(const mode of ['unavailable','unknown','absent','different-version','malformed-versions']){
+  const {dom,states,attrs,bind,card,root}=setup();
+  if(mode==='absent')delete states['sensor.registry'];
+  else if(mode==='different-version')states['sensor.registry'].attributes.protocol_versions=[2];
+  else if(mode==='malformed-versions')states['sensor.registry'].attributes.protocol_versions={};
+  else states['sensor.registry'].state=mode;
+  attrs.tomorrow={...attrs.tomorrow,status:'no_data',reason:'invalid',intervals:[]};bind();
+  assert.ok(root.querySelectorAll('.day-today .bar')[14].querySelector('.outage-planned'),mode);
+  assert.equal(root.querySelectorAll('.day-today .bar').length,24);
+  card.toggleSettings();const control=root.querySelector('rdn-tehnika-outages');
+  assert.match(control.shadowRoot.querySelector('p').textContent,/Спільне джерело: Елеватор/);
+  assert.doesNotMatch(control.shadowRoot.querySelector('p').textContent,/установіть або оновіть/);
+  attrs.tomorrow={...attrs.tomorrow,status:'not_published',reason:'unpublished'};bind();
+  assert.match(control.shadowRoot.querySelector('p').textContent,/Графік ще не опубліковано/);
+  assert.ok(root.querySelectorAll('.day-today .bar')[14].querySelector('.outage-planned'));
+  assert.equal(root.querySelectorAll('.tomorrow-strip .outage-overlay').length,0);dom.window.close();
+ }
+});
+test('incompatible, unavailable or restored profiles never become a valid overlay',()=>{
+ for(const mutate of [s=>s.state='unavailable',s=>s.state='unknown',s=>s.attributes.restored=true,s=>s.attributes.schema_version=2,s=>s.attributes.integration='other']){
+  const {dom,states,root,bind}=setup();mutate(states['sensor.renamed_profile']);bind();
+  assert.equal(root.querySelectorAll('.day-today .outage-overlay').length,0);
+  assert.equal(root.querySelectorAll('.day-today .bar').length,24);
+  assert.match(root.querySelector('.day-today .bar').title,/Немає даних відключень/);dom.window.close();
+ }
+});
+test('malformed interval rows and wrong-day intervals preserve the price graph',()=>{
+ for(const bad of [null,[],{start:'2026-12-11T14:00:00+02:00',end:'2026-12-11T15:00:00+02:00',kind:'planned'}]){
+  const {dom,attrs,root,bind}=setup();attrs.today.intervals=[bad];assert.doesNotThrow(bind);
+  assert.equal(root.querySelectorAll('.day-today .bar').length,24);
+  assert.equal(root.querySelectorAll('.day-today .outage-overlay').length,0);
+  assert.match(root.querySelector('.day-today .bar').title,/Немає даних відключень/);dom.window.close();
+ }
+});

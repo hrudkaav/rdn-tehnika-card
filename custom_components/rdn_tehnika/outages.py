@@ -130,6 +130,7 @@ class OutageRegistry:
         self.active = True
         self._rebuild_watch()
         self._timer = async_track_time_interval(self.hass, self._tick, timedelta(minutes=1))
+        self._notify()
         self.async_request_refresh()
 
     @callback
@@ -253,6 +254,7 @@ class OutageRegistry:
 
     async def async_stop(self):
         self.active = False
+        self._notify()
         for callback in (self._watch, self._timer):
             if callback:
                 callback()

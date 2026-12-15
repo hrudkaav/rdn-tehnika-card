@@ -151,3 +151,36 @@ async def test_data_updates_during_fetch_cannot_resurrect_deleted_or_old_binding
         await call(ha,{'source_id':payload['source_id'],'expected_revision':1},service='delete_outage_source')
         release.set();await task
     assert payload['source_id'] not in registry.models
+
+
+@pytest.mark.asyncio
+async def test_registry_is_ready_before_an_eager_entity_publish(ha):
+    from custom_components.rdn_tehnika.sensor import _add_outage_entities, OutageRegistrySensor
+    registry=OutageRegistry(ha);ha.data[DOMAIN]={'outages':registry}
+    observed=[]
+    def add(entities):
+        observed.extend((entity.available,entity.native_value) for entity in entities if isinstance(entity,OutageRegistrySensor))
+    try:
+        _add_outage_entities(ha,add)
+        assert observed==[(True,'ready')]
+        assert registry.active
+    finally:await registry.async_stop()
+
+
+@pytest.mark.asyncio
+async def test_nonpolling_registry_and_profile_follow_stop_start_without_rebinding(ha):
+    from custom_components.rdn_tehnika.sensor import OutageProfileSensor
+    registry=await setup(ha);payload=source(ha);await call(ha,payload)
+    await ha.async_block_till_done()
+    sensor=ha.data['sensor'].get_entity('sensor.rdn_outage_registry')
+    assert sensor.should_poll is False
+    profile=next(s for s in ha.states.async_all() if s.attributes.get('source_id')==payload['source_id'])
+    await registry.async_stop()
+    assert ha.states.get(sensor.entity_id).state=='unavailable'
+    assert ha.states.get(profile.entity_id).state=='unavailable'
+    registry.async_attach(registry._add,OutageProfileSensor)
+    assert ha.states.get(sensor.entity_id).state=='ready'
+    await ha.async_block_till_done()
+    restored=ha.states.get(profile.entity_id)
+    assert restored.state=='configured' and restored.attributes['source_id']==payload['source_id']
+    assert restored.attributes['revision']==1 and restored.attributes['today']['status']=='no_outages'

@@ -1,0 +1,33 @@
+{
+  "checked_at": "2026-12-15T15:42:50.933452+00:00",
+  "scope": "Three sampled public archive files; not a completeness audit of every date.",
+  "checks": [
+    {
+      "date": "2026-01-01",
+      "source_url": "https://www.oree.com.ua/index.php/PXS/downloadxlsx/01.01.2026/DAM/2",
+      "bytes": 8192,
+      "sha256": "a72dcaf05d29081830f7df4ccc61c1c0cf0fa074304b1b815aba075afa4c2f9d",
+      "status": "ok",
+      "statistics_hours": 24,
+      "first_price_uah_kwh": 5.5
+    },
+    {
+      "date": "2026-06-01",
+      "source_url": "https://www.oree.com.ua/index.php/PXS/downloadxlsx/01.06.2026/DAM/2",
+      "bytes": 8192,
+      "sha256": "6748ecd67064e1829e316469f41619c81c705b73133c828fda8092afc20d6e84",
+      "status": "ok",
+      "statistics_hours": 24,
+      "first_price_uah_kwh": 4.3
+    },
+    {
+      "date": "2026-12-14",
+      "source_url": "https://www.oree.com.ua/index.php/PXS/downloadxlsx/14.12.2026/DAM/2",
+      "bytes": 8192,
+      "sha256": "5f00cef5ef7340d4a3455ebf1b5b0216d80d85bbbe89336c5233241723d7bd31",
+      "status": "ok",
+      "statistics_hours": 24,
+      "first_price_uah_kwh": 9.0
+    }
+  ]
+}
